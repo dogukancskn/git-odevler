@@ -3,7 +3,7 @@ using System;
 namespace MeetingRoomApi.Models;
 
 public sealed record BookingResponse(
-     int Id,
+    int Id,
     string RoomCode,
     string BookedBy,
     string ContactEmail,
