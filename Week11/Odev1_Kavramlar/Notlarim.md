@@ -47,3 +47,8 @@ Attribute validation başarısız olursa `[ApiController]` action'ın çalışma
 ### 12. DTO StringLength ve Entity MaxLength
 
 DTO'daki `StringLength`, kullanıcıdan gelen veriyi kontrol etmek için kullanılır. Entity'deki `MaxLength` ise veritabanı kolonunun uzunluğunu belirler. Aynı kuralın iki yerde bulunması hem kullanıcı girişlerinin doğrulanmasını hem de veritabanında veri bütünlüğünün korunmasını sağlar.
+
+### Ödev 3
+Üçü de 404 Not Found döndürdü. Ancak sebepleri aynı değil; /999 ve /-1 için ilgili ID'de kayıt bulunamadı, /abc ise int route constraint ile eşleşmedi.
+
+Endpoint çalıştığı ve isteğe başarılı şekilde cevap verdiği için 200 OK döner. Veritabanında kayıt olmaması hata değildir, sadece boş liste ([]) döndürülür.
