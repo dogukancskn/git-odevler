@@ -52,3 +52,18 @@ DTO'daki `StringLength`, kullanıcıdan gelen veriyi kontrol etmek için kullan�
 Üçü de 404 Not Found döndürdü. Ancak sebepleri aynı değil; /999 ve /-1 için ilgili ID'de kayıt bulunamadı, /abc ise int route constraint ile eşleşmedi.
 
 Endpoint çalıştığı ve isteğe başarılı şekilde cevap verdiği için 200 OK döner. Veritabanında kayıt olmaması hata değildir, sadece boş liste ([]) döndürülür.
+
+## Ödev 4
+
+- **`AttendeeCount` gönderilmezse ne olur, hangi attribute bunu yakalar?**
+
+  `int` olduğu için gönderilmediğinde varsayılan olarak `0` olur. `[Range(1, 20)]` bu değerin aralık dışında olduğunu yakalayıp validation hatası verir.
+
+- **`DateOnly` ve `TimeOnly` JSON'da hangi formatta görünür?**
+
+  `DateOnly`, `yyyy-MM-dd` formatında; `TimeOnly` ise `HH:mm:ss` formatında görünür.
+
+- **Request DTO neden pozisyonel record yerine property biçiminde yazıldı?**
+
+  Property'lere özel validation kuralları ve `init` içerisinde normalizasyon uygulayabilmek için property biçimini tercih ettim.
+
