@@ -57,6 +57,16 @@ namespace MeetingRoomApi.Controllers
                 );
             }
 
+            var validationError = ValidateBookingRules(request);
+            if (validationError != null)
+            {
+                return Problem(
+                    title:"Geçersiz rezervasyon.",
+                    detail: validationError,
+                    statusCode:400
+                );
+            }
+
             var booking = new Booking
             {
                 RoomCode = request.RoomCode,
@@ -81,6 +91,65 @@ namespace MeetingRoomApi.Controllers
                 new { id = booking.Id },
                 response
             );
+        }
+
+        private string? ValidateBookingRules(BookingRequest request)
+        {
+            var today = DateOnly.FromDateTime(DateTime.Today);
+
+            if (request.BookingDate!.Value < today)
+            {
+                return "Geçmiş bir tarihe rezervasyon yapılamaz.";
+            }
+            if (request.BookingDate.Value > today.AddDays(90))
+            {
+                return "En fazla 90 gün sonrasına rezervasyon yapılabilir.";
+            }
+
+            var startTime = request.StartTime!.Value;
+            var endTime = request.EndTime!.Value;
+
+            if ((startTime.Minute != 0 && startTime.Minute != 30) ||
+                (endTime.Minute != 0 && endTime.Minute != 30))
+            {
+                return "Saat yalnızca 00 veya 30 dakikada başlayıp bitebilir.";
+            }
+
+            if (startTime < new TimeOnly(8, 0))
+            {
+                return "Başlangıç saati 08:00'den önce olamaz.";
+            }
+
+            if (endTime > new TimeOnly(20, 0))
+            {
+                return "Bitiş saati 20:00'den sonra olamaz.";
+            }
+
+            if (endTime <= startTime)
+            {
+                return "Bitiş saati başlangıçtan sonra olmalıdır.";
+            }
+
+            if (endTime - startTime > TimeSpan.FromHours(4))
+            {
+                return "Bir rezervasyon en fazla 4 saat sürebilir.";
+            }
+
+            // Oda kapasitesi
+            int capacity = request.RoomCode[0] switch
+            {
+                'A' => 6,
+                'B' => 12,
+                'C' => 20,
+                _ => 0
+            };
+
+            if (request.AttendeeCount > capacity)
+            {
+                return $"{request.RoomCode[0]} blokta en fazla {capacity} kişi rezervasyon yapabilir.";
+            }
+
+            return null;
         }
     }
 }

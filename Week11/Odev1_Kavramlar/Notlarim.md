@@ -67,3 +67,22 @@ Endpoint çalıştığı ve isteğe başarılı şekilde cevap verdiği için 20
 
   Property'lere özel validation kuralları ve `init` içerisinde normalizasyon uygulayabilmek için property biçimini tercih ettim.
 
+## Ödev 5
+
+### Gözlem 1
+
+İlk isteğin response JSON:
+
+(Buraya Scalar'dan aldığım ilk yanıtı yapıştıracağım.)
+
+### Gözlem 2
+
+İkinci isteğin response JSON:
+
+(Buraya Scalar'dan aldığım ikinci yanıtı yapıştıracağım.)
+
+### Değerlendirme
+
+İlk istekte `attendeeCount` değeri 0 olduğu için `[Range]` validation hatası oluştu ve `[ApiController]` action metoduna ulaşmadan otomatik olarak 400 döndürdü. Bu nedenle saatlerle ilgili kontrolümüz çalışmadı. İki yanıtın JSON biçimi farklıdır çünkü ilkini otomatik model validation, ikincisini ise bizim `Problem()` metodumuz oluşturdu; bu durum istemci geliştiricisinin farklı hata formatlarını ayrı ayrı işlemesini gerektirir.
+
+
