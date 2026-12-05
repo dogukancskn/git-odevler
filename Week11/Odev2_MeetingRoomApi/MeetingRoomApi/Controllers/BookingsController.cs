@@ -18,14 +18,72 @@ namespace MeetingRoomApi.Controllers
         }
 
         [HttpGet]
-        public async Task<ActionResult<List<BookingResponse>>> GetAll()
+        public async Task<ActionResult<List<BookingResponse>>> GetAll(
+           [FromQuery] BookingFilter filter
+        )
         {
-            var bookings = await _dbContext.Bookings
+            var query = _dbContext.Bookings
                 .AsNoTracking()
+                .AsQueryable();
+
+            if (!string.IsNullOrEmpty(filter.RoomCode))
+            {
+                query = query.Where(b => b.RoomCode == filter.RoomCode);
+            }
+
+            if (filter.BookingDate.HasValue)
+            {
+                query = query.Where(b => b.BookingDate == filter.BookingDate.Value);
+            }
+
+            if (filter.MinAttendees.HasValue)
+            {
+                query = query.Where(
+                    b => b.AttendeeCount >= filter.MinAttendees.Value
+                );
+            }
+
+            var totalCount = await query.CountAsync();
+
+            query = filter.Sort switch
+            {
+                "date" => query
+                    .OrderBy(b => b.BookingDate)
+                    .ThenBy(b => b.Id),
+
+                "-date" => query
+                    .OrderByDescending(b => b.BookingDate)
+                    .ThenBy(b => b.Id),
+
+                "start" => query
+                    .OrderBy(b => b.StartTime)
+                    .ThenBy(b => b.Id),
+
+                "-start" => query
+                    .OrderByDescending(b => b.StartTime)
+                    .ThenBy(b => b.Id),
+
+                _ => query
+                    .OrderBy(b => b.BookingDate)
+                    .ThenBy(b => b.Id)
+            };
+
+            var bookings = await query
+                .Skip((filter.Page-1)*filter.PageSize)
+                .Take(filter.PageSize)
                 .ToListAsync();
-            var response = bookings.
-                Select(BookingResponse.From)
+            
+            var items = bookings
+                .Select(BookingResponse.From)
                 .ToList();
+
+            var response = new BookingPagedResponse(
+                filter.Page,
+                filter.PageSize,
+                totalCount,
+                items
+            );
+
             return Ok(response);
         }
 

@@ -111,3 +111,25 @@ Bu durum DELETE işleminin idempotent olmadığı anlamına gelmez. Idempotent o
 ### 5. AsNoTracking kullanmama nedeni
 
 PUT ve DELETE işlemlerinde kayıt üzerinde değişiklik yapıp bu değişiklikleri veritabanına kaydettiğimiz için EF Core'un nesneyi takip etmesine ihtiyaç duyarız. Bu nedenle `AsNoTracking()` kullanmadık.
+
+## Ödev 7 — Filtreleme, Sıralama ve Sayfalama
+
+### 1. FromQuery kullanımı
+
+`[FromQuery]` kullanmadan yaptığım denemede GET isteği beklediğim şekilde query parametrelerini modele bağlamadı. `[ApiController]`, karmaşık türleri body üzerinden bağlamaya çalıştığı için uygun olmayan body/content type durumunda 415 hatası oluştu. `[FromQuery]` ekleyerek parametrelerin URL üzerinden alınmasını sağladım.
+
+### 2. Hatalı tarih ve kişi sayısı
+
+`?bookingDate=abc` ve `?minAttendees=abc` isteklerinde hata anahtarları sırasıyla `bookingDate` ve `minAttendees` oldu.
+
+Body üzerinden gönderilen JSON verilerinde ise anahtarlar `$.bookingDate` gibi JSON yolu biçiminde gösterilebilir. Aradaki fark, birinin query string üzerinden, diğerinin JSON body üzerinden bağlanmasından kaynaklanır.
+
+### 3. Sayfalama ve sıralama doğrulaması
+
+`page=0` isteğinde `page`, `pageSize=51` isteğinde `pageSize`, `sort=ad` isteğinde ise `sort` anahtarıyla hata oluştu.
+
+Bu hatalar model binding ve Data Annotations doğrulama katmanında oluştuğu için hata anahtarları query parametrelerinin adları şeklindedir.
+
+### 4. page=99 neden 404 değil?
+
+İstenen sayfa mevcut olmasa bile endpoint ve istek geçerlidir. Bu nedenle 404 yerine 200 döndürülür ve `items` boş liste olur.
