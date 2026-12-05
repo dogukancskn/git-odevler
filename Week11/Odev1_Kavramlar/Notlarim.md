@@ -86,3 +86,28 @@ Endpoint çalıştığı ve isteğe başarılı şekilde cevap verdiği için 20
 İlk istekte `attendeeCount` değeri 0 olduğu için `[Range]` validation hatası oluştu ve `[ApiController]` action metoduna ulaşmadan otomatik olarak 400 döndürdü. Bu nedenle saatlerle ilgili kontrolümüz çalışmadı. İki yanıtın JSON biçimi farklıdır çünkü ilkini otomatik model validation, ikincisini ise bizim `Problem()` metodumuz oluşturdu; bu durum istemci geliştiricisinin farklı hata formatlarını ayrı ayrı işlemesini gerektirir.
 
 
+## Ödev 6 — PUT ve DELETE
+
+### 1. Create ve Update için aynı BookingRequest kullanmanın avantajı ve riski
+
+Aynı DTO'yu kullanmak kod tekrarını azaltır. Create ve Update işlemlerinde aynı alanlar ve doğrulama kuralları kullanılır. Ancak ileride oda kodunun güncellenmesi yasaklanırsa aynı DTO bu ihtiyacı doğrudan karşılayamaz. Bu durumda Update için ayrı bir DTO oluşturmak veya güncelleme sırasında ek kontrol yapmak gerekir.
+
+### 2. PUT /api/bookings/999 + attendeeCount: 0
+
+Bu istek `404` yerine `400 Bad Request` döndürür. Çünkü `attendeeCount` değeri `[Range]` doğrulamasına takılır ve `[ApiController]` action metoduna ulaşmadan otomatik olarak 400 yanıtı üretir.
+
+Aynı istekte `attendeeCount` geçerli olup bitiş saati başlangıçtan önce olsaydı sonuç `404` olurdu. Çünkü bu durumda otomatik model doğrulaması geçer, action çalışır ve önce kayıt aranır. Kayıt bulunamadığı için özel saat kontrolüne ulaşılmaz.
+
+### 3. Aynı PUT isteğini iki kez göndermek
+
+İki istekte de `204 No Content` yanıtı alınır. Veritabanındaki kayıt aynı değerlerle güncellenir ve sonuç değişmez. Bu özelliğe **idempotent** denir.
+
+### 4. Aynı DELETE isteğini iki kez göndermek
+
+İlk DELETE isteğinde kayıt bulunduğu için silinir ve `204 No Content` döner. İkinci istekte kayıt artık bulunamadığı için `404 Not Found` döner.
+
+Bu durum DELETE işleminin idempotent olmadığı anlamına gelmez. Idempotent olma, yanıt kodlarının aynı olması değil, işlemin tekrar edilmesinin sunucudaki son durumu değiştirmemesi anlamına gelir. İlk silme işleminden sonra kayıt zaten silinmiştir; ikinci istek de veritabanındaki durumu değiştirmez.
+
+### 5. AsNoTracking kullanmama nedeni
+
+PUT ve DELETE işlemlerinde kayıt üzerinde değişiklik yapıp bu değişiklikleri veritabanına kaydettiğimiz için EF Core'un nesneyi takip etmesine ihtiyaç duyarız. Bu nedenle `AsNoTracking()` kullanmadık.

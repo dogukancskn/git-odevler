@@ -61,9 +61,9 @@ namespace MeetingRoomApi.Controllers
             if (validationError != null)
             {
                 return Problem(
-                    title:"Geçersiz rezervasyon.",
+                    title: "Geçersiz rezervasyon.",
                     detail: validationError,
-                    statusCode:400
+                    statusCode: 400
                 );
             }
 
@@ -92,6 +92,66 @@ namespace MeetingRoomApi.Controllers
                 response
             );
         }
+
+        [HttpPut("{id:int}")]
+        public async Task<IActionResult> Update(int id, BookingRequest request)
+        {
+            var booking = await _dbContext.Bookings
+                .FirstOrDefaultAsync(b => b.Id == id);
+
+            if (booking == null)
+            {
+                return NotFound();
+            }
+
+            var validationError = ValidateBookingRules(request);
+            if (validationError != null)
+            {
+                return Problem(
+                    title: "Geçersiz rezervasyon.",
+                    detail: validationError,
+                    statusCode: 400
+                );
+            }
+
+            booking.RoomCode = request.RoomCode;
+            booking.BookedBy = request.BookedBy;
+            booking.ContactEmail = request.ContactEmail;
+            booking.BookingDate = request.BookingDate!.Value;
+            booking.StartTime = request.StartTime!.Value;
+            booking.EndTime = request.EndTime!.Value;
+            booking.AttendeeCount = request.AttendeeCount;
+            booking.Purpose = request.Purpose;
+
+            await _dbContext.SaveChangesAsync();
+            return NoContent();
+        }
+
+        [HttpDelete("{id:int}")]
+        public async Task<IActionResult> Delete(int id)
+        {
+            var booking = await _dbContext.Bookings
+                .FirstOrDefaultAsync(b => b.Id == id);
+            if (booking == null)
+            {
+                return NotFound();
+            }
+
+            _dbContext.Bookings.Remove(booking);
+            await _dbContext.SaveChangesAsync();
+
+            return NoContent();
+        }
+
+
+
+
+
+
+
+
+
+
 
         private string? ValidateBookingRules(BookingRequest request)
         {
