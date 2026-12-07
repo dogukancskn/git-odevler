@@ -133,3 +133,19 @@ Bu hatalar model binding ve Data Annotations doğrulama katmanında oluştuğu i
 ### 4. page=99 neden 404 değil?
 
 İstenen sayfa mevcut olmasa bile endpoint ve istek geçerlidir. Bu nedenle 404 yerine 200 döndürülür ve `items` boş liste olur.
+
+## Ödev 8 — Çakışma Kuralı: 409 Conflict
+
+### 1. Neden bu kural BookingRequest attribute'larıyla yazılamaz?
+
+Birincisi, Data Annotations attribute'ları gelen isteğin kendi alanlarını kontrol etmek için uygundur. Ancak rezervasyon çakışması kontrolünde birden fazla alanı birlikte değerlendirmemiz gerekir.
+
+İkincisi, çakışma olup olmadığını anlayabilmek için veritabanındaki diğer rezervasyonları sorgulamamız gerekir. BookingRequest tek başına veritabanındaki kayıtları kontrol edemez.
+
+### 2. İki istemci aynı anda aynı odayı ayırtırsa kontrol yeterli olur mu?
+
+Tek başına yeterli olmayabilir. İki istemci aynı anda rezervasyon gönderebilir ve ikisi de diğer rezervasyon henüz veritabanına kaydedilmediği için çakışma olmadığını görebilir. Böylece ikisi de rezervasyon oluşturabilir. Bu nedenle ileride veritabanı seviyesinde ek güvenlik önlemlerine ihtiyaç duyulabilir.
+
+### 3. Bu kural hangi katmana taşınmalı?
+
+Bu kuralın ilerleyen modüllerde iş mantığının bulunduğu Service katmanına taşınmasını bekliyorum. Böylece controller yalnızca HTTP isteklerini yönetir, rezervasyon kuralları ise ayrı bir katmanda tutulur.

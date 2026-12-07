@@ -69,10 +69,10 @@ namespace MeetingRoomApi.Controllers
             };
 
             var bookings = await query
-                .Skip((filter.Page-1)*filter.PageSize)
+                .Skip((filter.Page - 1) * filter.PageSize)
                 .Take(filter.PageSize)
                 .ToListAsync();
-            
+
             var items = bookings
                 .Select(BookingResponse.From)
                 .ToList();
@@ -125,6 +125,28 @@ namespace MeetingRoomApi.Controllers
                 );
             }
 
+            var hasConflict = await HasBookingConflictAsync(
+                request.RoomCode,
+                request.BookingDate!.Value,
+                request.StartTime!.Value,
+                request.EndTime!.Value
+            );
+
+            if (hasConflict)
+            {
+                return Problem(
+                    title: "Oda bu saat aralığında dolu.",
+
+                    detail: $"{request.RoomCode} odasında " +
+                    $"{request.BookingDate.Value:yyyy-MM-dd} tarihinde " +
+                    $"{request.StartTime.Value:HH:mm} - " +
+                    $"{request.EndTime.Value:HH:mm} saatleri arasında " +
+                    "başka bir rezervasyon bulunmaktadır.",
+
+                    statusCode: 409
+                );
+            }
+
             var booking = new Booking
             {
                 RoomCode = request.RoomCode,
@@ -169,6 +191,27 @@ namespace MeetingRoomApi.Controllers
                     title: "Geçersiz rezervasyon.",
                     detail: validationError,
                     statusCode: 400
+                );
+            }
+
+            var hasConflict = await HasBookingConflictAsync(
+                request.RoomCode,
+                request.BookingDate!.Value,
+                request.StartTime!.Value,
+                request.EndTime!.Value,
+                id
+            );
+
+            if (hasConflict)
+            {
+                return Problem(
+                    title: "Oda bu saat aralığında dolu.",
+                    detail: $"{request.RoomCode} odasında " +
+                            $"{request.BookingDate.Value:yyyy-MM-dd} tarihinde " +
+                            $"{request.StartTime.Value:HH:mm} - " +
+                            $"{request.EndTime.Value:HH:mm} saatleri arasında " +
+                            "başka bir rezervasyon bulunmaktadır.",
+                    statusCode: 409
                 );
             }
 
@@ -268,6 +311,30 @@ namespace MeetingRoomApi.Controllers
             }
 
             return null;
+        }
+
+        private async Task<bool> HasBookingConflictAsync(
+            string roomCode,
+            DateOnly bookingDate,
+            TimeOnly startTime,
+            TimeOnly endTime,
+            int? excludeBookingId = null)
+        {
+            var query = _dbContext.Bookings
+                .Where(b =>
+                    b.RoomCode == roomCode &&
+                    b.BookingDate == bookingDate &&
+                    b.StartTime < endTime &&
+                    b.EndTime > startTime
+                );
+            if (excludeBookingId.HasValue)
+            {
+                query = query.Where(
+                    b => b.Id != excludeBookingId.Value
+                );
+            }
+
+            return await query.AnyAsync();
         }
     }
 }
