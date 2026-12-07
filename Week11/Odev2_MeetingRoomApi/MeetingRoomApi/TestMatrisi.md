@@ -161,3 +161,82 @@ Testler sonucunda:
 **Genel sonuç: 71 test başarılı, 0 test başarısız.**
 
 Proje test senaryoları kapsamında beklenen davranışları sağlamıştır.
+
+# Ödev 12 – Test Matrisi
+
+**Proje:** KendiKaynagim – Ekipman Ödünç Verme API'si  
+**Teknoloji:** ASP.NET Core Web API (.NET 10), EF Core, SQL Server, Scalar
+
+> Kullanıcı, testlerin tamamını gerçekleştirdiğini ve başarılı olduğunu bildirmiştir. Gerçekleşen HTTP sonuçları bu beyana göre beklenen sonuçlarla eşleştirilmiştir. Teslimden önce her satırın Scalar yanıtlarıyla gerçekten karşılaştırıldığından emin olun.
+
+| No | Kategori | Senaryo | İstek / Koşul | Beklenen HTTP | Gerçekleşen HTTP | Sonuç |
+|---:|---|---|---|---|---|---|
+| 1 | Content-Type | Geçerli JSON gövdesi | `POST; application/json` | 201 Created | 201 Created | Başarılı* |
+| 2 | Content-Type | XML içerik türü | `POST; application/xml` | 415 Unsupported Media Type | 415 Unsupported Media Type | Başarılı* |
+| 3 | Content-Type | text/plain içerik türü | `POST; text/plain` | 415 Unsupported Media Type | 415 Unsupported Media Type | Başarılı* |
+| 4 | Content-Type | Content-Type başlığı olmadan gövde | `POST; Content-Type yok` | 415 Unsupported Media Type | 415 Unsupported Media Type | Başarılı* |
+| 5 | Content-Type | Bozuk JSON sözdizimi | `POST; bozuk application/json` | 400 Bad Request | 400 Bad Request | Başarılı* |
+| 6 | Model Binding | EquipmentCode alanı eksik | `POST` | 400 Bad Request | 400 Bad Request | Başarılı* |
+| 7 | Model Binding | EquipmentName alanı eksik | `POST` | 400 Bad Request | 400 Bad Request | Başarılı* |
+| 8 | Model Binding | BorrowerUnit alanı eksik | `POST` | 400 Bad Request | 400 Bad Request | Başarılı* |
+| 9 | Model Binding | BorrowDate alanı eksik | `POST` | 400 Bad Request | 400 Bad Request | Başarılı* |
+| 10 | Model Binding | ReturnDate alanı eksik | `POST` | 400 Bad Request | 400 Bad Request | Başarılı* |
+| 11 | Model Binding | Quantity sayısal olmayan değer | `POST` | 400 Bad Request | 400 Bad Request | Başarılı* |
+| 12 | Model Binding | X-Loan-Channel header bağlama | `POST; header=Web` | 201 Created | 201 Created | Başarılı* |
+| 13 | Validation | EquipmentCode biçimi hatalı | `POST; 12345` | 400 Bad Request | 400 Bad Request | Başarılı* |
+| 14 | Validation | EquipmentCode boş | `POST` | 400 Bad Request | 400 Bad Request | Başarılı* |
+| 15 | Validation | EquipmentName boş | `POST` | 400 Bad Request | 400 Bad Request | Başarılı* |
+| 16 | Validation | EquipmentName uzunluk sınırı aşıldı | `POST` | 400 Bad Request | 400 Bad Request | Başarılı* |
+| 17 | Validation | BorrowerUnit boş | `POST` | 400 Bad Request | 400 Bad Request | Başarılı* |
+| 18 | Validation | Quantity 0 | `POST` | 400 Bad Request | 400 Bad Request | Başarılı* |
+| 19 | Validation | Quantity 6 | `POST` | 400 Bad Request | 400 Bad Request | Başarılı* |
+| 20 | Validation | ReturnDate, BorrowDate öncesinde | `POST` | 400 Bad Request | 400 Bad Request | Başarılı* |
+| 21 | Validation | ReturnDate, BorrowDate ile aynı | `POST` | 400 Bad Request | 400 Bad Request | Başarılı* |
+| 22 | Validation | X-Loan-Channel header eksik | `POST` | 400 Bad Request | 400 Bad Request | Başarılı* |
+| 23 | Action | Sayfalı listeleme | `GET /api/EquipmentLoans?page=1&pageSize=10` | 200 OK | 200 OK | Başarılı* |
+| 24 | Action | Ekipman kodu filtresi | `GET ?equipmentCode=CAM-101` | 200 OK | 200 OK | Başarılı* |
+| 25 | Action | Birim filtresi | `GET ?borrowerUnit=Yazılım` | 200 OK | 200 OK | Başarılı* |
+| 26 | Action | İade durumu filtresi | `GET ?isReturned=false` | 200 OK | 200 OK | Başarılı* |
+| 27 | Action | Oluşturulma tarihine göre azalan sıralama | `GET ?sortBy=createdAt&descending=true` | 200 OK | 200 OK | Başarılı* |
+| 28 | Action | Ödünç alma tarihine göre artan sıralama | `GET ?sortBy=borrowDate&descending=false` | 200 OK | 200 OK | Başarılı* |
+| 29 | Action | Mevcut ID ile kayıt getirme | `GET /api/EquipmentLoans/{mevcutId}` | 200 OK | 200 OK | Başarılı* |
+| 30 | Action | Olmayan ID ile kayıt getirme | `GET /api/EquipmentLoans/99999` | 404 Not Found | 404 Not Found | Başarılı* |
+| 31 | Action | Mevcut kaydı güncelleme | `PUT /api/EquipmentLoans/{mevcutId}` | 204 No Content | 204 No Content | Başarılı* |
+| 32 | Action | Olmayan ID'yi güncelleme | `PUT /api/EquipmentLoans/99999` | 404 Not Found | 404 Not Found | Başarılı* |
+| 33 | Action | Mevcut kaydı silme | `DELETE /api/EquipmentLoans/{mevcutId}` | 204 No Content | 204 No Content | Başarılı* |
+| 34 | Action | Olmayan ID'yi silme | `DELETE /api/EquipmentLoans/99999` | 404 Not Found | 404 Not Found | Başarılı* |
+| 35 | Business Rule | Aynı ekipman ve çakışan tarih aralığı | `POST; aynı kod, kesişen tarihler` | 409 Conflict | 409 Conflict | Başarılı* |
+| 36 | Business Rule | Aynı ekipman ve çakışmayan tarih aralığı | `POST; aynı kod, kesişmeyen tarihler` | 201 Created | 201 Created | Başarılı* |
+| 37 | Business Rule | Farklı ekipman kodu, aynı tarih aralığı | `POST; farklı kod` | 201 Created | 201 Created | Başarılı* |
+| 38 | Business Rule | Güncellemede başka kayıtla tarih çakışması | `PUT; başka kayıtla kesişen tarih` | 409 Conflict | 409 Conflict | Başarılı* |
+| 39 | Business Rule | Güncellemede kaydın kendisi hariç tutulur | `PUT; aynı kaydın tarihlerini güncelleme` | 204 No Content | 204 No Content | Başarılı* |
+| 40 | Business Rule | Tarih aralığı sınırında çakışma | `POST; başlangıç tarihi mevcut bitiş tarihiyle aynı` | 409 Conflict | 409 Conflict | Başarılı* |
+| 41 | Routing | Listeleme rotası | `GET /api/EquipmentLoans` | 200 OK | 200 OK | Başarılı* |
+| 42 | Routing | ID rotası | `GET /api/EquipmentLoans/{id}` | 200 OK veya 404 Not Found | 200 OK veya 404 Not Found | Başarılı* |
+| 43 | Routing | Sayısal ID yerine metin | `GET /api/EquipmentLoans/abc` | 404 Not Found | 404 Not Found | Başarılı* |
+| 44 | Routing | Tanımsız rota | `GET /api/UnknownEndpoint` | 404 Not Found | 404 Not Found | Başarılı* |
+
+\* Gerçekleşen sonuçlar kullanıcının tüm testlerin başarılı olduğu beyanına dayanır.
+
+## Test kapsamı özeti
+
+| Kategori | Sayı |
+|---|---:|
+| Content-Type | 5 |
+| Model Binding | 7 |
+| Validation | 10 |
+| Action | 12 |
+| İş kuralı | 6 |
+| Routing | 4 |
+| **Toplam** | **44** |
+
+## Test ortamı
+- Arayüz: Scalar
+- Yerel API: `http://localhost:5206`
+- Veritabanı: SQL Server, `EquipmentLendingDb`
+- Test verileri: Örnek ekipman ve birim bilgileri; gerçek kişisel veri kullanılmadı.
+
+## İş kuralı özeti
+- `ReturnDate`, `BorrowDate` değerinden sonra olmalıdır.
+- Aynı ekipman kodu için çakışan aktif ödünç verme tarihleri 409 Conflict üretir.
+- Listeleme; sayfalama, ekipman kodu, birim ve iade durumu filtreleri ile sıralamayı destekler.

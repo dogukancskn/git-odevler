@@ -312,3 +312,138 @@ Bu ödevde API geliştirme sırasında karşılaşılabilecek farklı hata türl
 - HTTP status code ve Location header davranışları
 
 **Önemli çıkarım:** Bir API hatasını çözebilmek için yalnızca dönen HTTP durum koduna bakmak yeterli değildir. Hatanın hangi katmanda meydana geldiğini belirlemek, doğru çözümü bulmanın ilk adımıdır.
+
+# Ödev 12 – Notlarım
+
+## 1. Projenin amacı
+
+Bu projede ekipmanların ödünç verilmesini yönetmek için ASP.NET Core Web API geliştirdim. API; ödünç verme kayıtlarının oluşturulmasını, listelenmesini, filtrelenmesini, güncellenmesini ve silinmesini sağlar. Aynı ekipmanın çakışan tarih aralıklarında tekrar ödünç verilmesini engelleyen veritabanı destekli bir iş kuralı da içerir.
+
+## 2. Kullanılan teknolojiler
+
+- C#
+- ASP.NET Core Web API (.NET 10)
+- Entity Framework Core 10.0.15
+- SQL Server
+- Code First ve EF Core Migrations
+- Scalar / OpenAPI
+
+## 3. API uç noktaları
+
+| Metot | Rota | Açıklama |
+|---|---|---|
+| GET | `/api/EquipmentLoans` | Sayfalı, filtreli ve sıralı liste |
+| GET | `/api/EquipmentLoans/{id}` | ID ile tek kayıt |
+| POST | `/api/EquipmentLoans` | Yeni ödünç verme kaydı |
+| PUT | `/api/EquipmentLoans/{id}` | Kayıt güncelleme |
+| DELETE | `/api/EquipmentLoans/{id}` | Kayıt silme |
+
+POST isteğinde `X-Loan-Channel` header bilgisi alınır.
+
+## 4. Entity ve DTO yaklaşımı
+
+`EquipmentLoan` veritabanında saklanan entity sınıfıdır. İstemciden gelen veriler `EquipmentLoanRequest` record DTO'su ile alınır. İstemciye döndürülen veriler `EquipmentLoanResponse` record DTO'su üzerinden sunulur.
+
+Request DTO üzerinde DataAnnotations kullanılmıştır. `EquipmentCode` alanı `init` accessor içinde Trim ve büyük harfe dönüştürülür. `Purpose` alanı boşluklardan oluşuyorsa `null` olarak normalize edilir.
+
+`Id`, `CreatedAt` ve `IsReturned` alanları istemciden alınmaz; sunucu/entity tarafında yönetilir.
+
+## 5. Validation ile iş kuralı arasındaki fark
+
+| Validation | İş kuralı |
+|---|---|
+| Gelen isteğin alan ve değerlerinin biçim ve sınırlar bakımından geçerli olup olmadığını kontrol eder. | İstek geçerli olsa bile mevcut sistem/veritabanı durumuna göre işlemin yapılıp yapılamayacağını kontrol eder. |
+| `Quantity` 1–5 arasında olmalıdır. | Aynı ekipman için çakışan tarih aralığında ikinci aktif kayıt oluşturulamaz. |
+| `EquipmentCode`, CAM-001 biçiminde olmalıdır. | Ekipmanın istenen tarihlerde başka bir ödünç verme kaydında bulunmaması gerekir. |
+| Hatalı istek 400 Bad Request üretir. | Çakışma 409 Conflict üretir. |
+
+`ReturnDate` değerinin `BorrowDate` sonrasında olması istek doğrulamasıdır. Başka bir kayıtla tarih aralığının çakışması ise veritabanındaki mevcut kayıtların kontrolünü gerektirdiğinden iş kuralıdır.
+
+## 6. Migration açıklaması
+
+Code First yaklaşımı kullanılmıştır. Entity değişiklikleri EF Core migration dosyalarıyla veritabanına aktarılmıştır.
+
+| Migration | Açıklama |
+|---|---|
+| `InitialCreate` | İlk `EquipmentLoans` tablosunun ve başlangıç şemasının oluşturulması |
+| `AddIsReturned` | Ekipmanın iade durumunu takip etmek için `IsReturned` alanının sonradan eklenmesi |
+
+`dotnet ef migrations list` komutunun çıktısında aşağıdaki iki migration görülmüştür:
+
+- `20261207161611_InitialCreate`
+- `20261207161939_AddIsReturned`
+
+## 7. Ödev 1 konularına uyarlanmış değerlendirme soruları
+
+> Ödev 1'in 12 soruluk orijinal metni bu çalışma sırasında erişilebilir olmadığından aşağıdaki beş soru, projenin kavramlarını açıklamak üzere uyarlanmıştır; birebir alıntı değildir.
+
+### Soru 1 – Entity ile DTO arasındaki fark nedir?
+
+Entity, veritabanında saklanan yapıyı temsil eder. DTO ise API ile istemci arasında taşınacak veriyi belirler. Request DTO kullanılması, istemcinin `Id` ve `CreatedAt` gibi sunucu tarafından yönetilen alanları doğrudan belirlemesini engeller.
+
+### Soru 2 – Neden asenkron veritabanı metotları kullanıldı?
+
+Veritabanı işlemleri sırasında uygulama iş parçacığının gereksiz yere beklemesini azaltmak ve eşzamanlı istekleri daha verimli işleyebilmek için `ToListAsync`, `FirstOrDefaultAsync`, `AnyAsync` ve `SaveChangesAsync` kullanılmıştır.
+
+### Soru 3 – AsNoTracking ne işe yarar?
+
+Sadece okuma amacıyla yapılan sorgularda EF Core'un entity değişikliklerini takip etmesine gerek yoktur. `AsNoTracking`, bu takip maliyetini azaltır. Bu nedenle GET sorgularında kullanılmıştır.
+
+### Soru 4 – CreatedAtAction neden kullanıldı?
+
+POST işlemi başarılı olduğunda `201 Created` yanıtı döndürmek ve oluşturulan kaynağın GET endpoint'ine yönlendiren `Location` bilgisini üretmek için kullanılmıştır.
+
+### Soru 5 – 400 Bad Request ile 409 Conflict arasındaki fark nedir?
+
+400, istemcinin gönderdiği isteğin doğrulama kurallarına uymadığını belirtir. 409 ise istek biçim olarak geçerli olsa bile mevcut veritabanı durumu nedeniyle işlemin yapılamadığını belirtir. Bu projede hatalı tarih sırası 400, aynı ekipman için tarih çakışması 409 üretir.
+
+## 8. Geliştirme sırasında tespit edilen ve düzeltilen problemler
+
+### Problem 1 – POST tarih çakışma kontrolü
+
+**Belirti:** Yeni kayıt oluşturulurken mevcut kaydın tarih aralığı ile yeni isteğin tarih aralığı doğru karşılaştırılmıyordu.
+
+**Neden:** İlk kontrolde mevcut kaydın başlangıç ve bitiş tarihleri, yeni isteğin yalnızca `BorrowDate` değeriyle karşılaştırılmıştı.
+
+**Düzeltme:** İki tarih aralığının kesişim kontrolü aşağıdaki mantıkla düzenlendi:
+
+```csharp
+e.BorrowDate <= request.ReturnDate!.Value &&
+e.ReturnDate >= request.BorrowDate!.Value
+```
+
+Böylece iki tarih aralığının kesişmesi doğru şekilde kontrol edilir.
+
+### Problem 2 – Response DTO'da iade durumu alanının eksik olması
+
+**Belirti:** Entity üzerinde bulunan `IsReturned` alanı API yanıtında gösterilmiyordu.
+
+**Neden:** `EquipmentLoanResponse` record DTO'sunda bu alan ve `From` eşlemesindeki karşılığı başlangıçta bulunmuyordu.
+
+**Düzeltme:** Response DTO'ya `bool IsReturned` alanı eklenmeli ve `From` metodunda `loan.IsReturned` ile eşleştirilmelidir. **Teslimden önce bu değişikliğin kaynak kodda gerçekten yapıldığını doğrula.**
+
+## 9. Uygulamayı çalıştırma
+
+```bash
+dotnet restore
+dotnet ef database update
+dotnet run
+```
+
+Scalar arayüzü yerel uygulama adresinin `/scalar` yolundan açılır.
+
+## 10. Teslim öncesi kontrol listesi
+
+- [ ] `Models/EquipmentLoan.cs`
+- [ ] `DTOs/EquipmentLoanRequest.cs`
+- [ ] `DTOs/EquipmentLoanResponse.cs`
+- [ ] `Data/AppDbContext.cs`
+- [ ] `Controllers/EquipmentLoansController.cs`
+- [ ] `Migrations/` klasöründe en az iki migration
+- [ ] `TestMatrisi.md`
+- [ ] `Notlarim.md`
+- [ ] `appsettings.json` içindeki gerçek parola ve gizli bağlantı bilgileri teslimden önce temizlenmiş veya güvenli yapılandırmaya taşınmış olmalı.
+
+## 11. Son değerlendirme
+
+Bu çalışma ile ASP.NET Core Web API'de CRUD işlemleri, DTO kullanımı, model binding, DataAnnotations doğrulaması, özel tarih kontrolü, header üzerinden veri alma, EF Core Code First migration, sayfalama, filtreleme, sıralama ve veritabanına bağlı 409 Conflict iş kuralı uygulanmıştır.
