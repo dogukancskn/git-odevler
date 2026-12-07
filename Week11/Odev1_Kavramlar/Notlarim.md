@@ -149,3 +149,166 @@ Tek başına yeterli olmayabilir. İki istemci aynı anda rezervasyon gönderebi
 ### 3. Bu kural hangi katmana taşınmalı?
 
 Bu kuralın ilerleyen modüllerde iş mantığının bulunduğu Service katmanına taşınmasını bekliyorum. Böylece controller yalnızca HTTP isteklerini yönetir, rezervasyon kuralları ise ayrı bir katmanda tutulur.
+
+# ÖDEV 10 — Hata Avı (Kod Yok)
+
+## Durum 1 — Her POST isteği 500 dönüyor
+
+**1. Belirti:**
+
+POST istekleri `500 Internal Server Error` döndürüyor. Ancak verilen kod parçası tek başına her POST isteğinin neden 500 döndürdüğünü kesin olarak açıklamaya yetmez.
+
+**2. Katman:**
+
+Validation / Veritabanı
+
+**3. Düzeltme:**
+
+Record tipinde doğrulama metadata'sının constructor parametrelerine uygulanması gerekir; `property:` ile özelliklere yerleştirilen doğrulama nitelikleri beklenen model doğrulamasını sağlamayabilir. Ayrıca 500 hatasının kesin nedeni için sunucu logları ve exception incelenmelidir.
+
+---
+
+## Durum 2 — GET /api/bookings/abc isteği 404 yerine 400 dönüyor
+
+**1. Belirti:**
+
+`400 Bad Request` döner ve `errors` içerisinde `id` anahtarı bulunur. Çünkü `abc` değeri integer türündeki id parametresine dönüştürülemez.
+
+**2. Katman:**
+
+Binding
+
+**3. Düzeltme:**
+
+Route parametresine `int` constraint eklenmelidir. Böylece sayısal olmayan bir ID isteği action'a ulaşmadan `404 Not Found` döner.
+
+---
+
+## Durum 3 — POST başarılı ama 200 OK dönüyor ve Location header bulunmuyor
+
+**1. Belirti:**
+
+`200 OK` döner. Yanıtta oluşturulan kaynağın adresini belirten `Location` header bulunmaz.
+
+**2. Katman:**
+
+Action
+
+**3. Düzeltme:**
+
+Yeni kaynak oluşturulduğunda `Ok()` yerine `CreatedAtAction()` kullanılmalı ve oluşturulan kaynağın adresi belirtilmelidir.
+
+---
+
+## Durum 4 — POST 201 dönüyor ama Location /api/bookings/0 gösteriyor
+
+**1. Belirti:**
+
+POST isteği `201 Created` döner ancak `Location` adresinde ID değeri 0 görünür. Veritabanında oluşturulan kaydın gerçek ID'si 4 olduğundan `/api/bookings/4` adresi doğru kaydı göstermelidir.
+
+**2. Katman:**
+
+Action / Veritabanı
+
+**3. Düzeltme:**
+
+`CreatedAtAction()` çağrılmadan önce `SaveChangesAsync()` çalıştırılmalı ve veritabanının oluşturduğu gerçek ID kullanılmalıdır.
+
+---
+
+## Durum 5 — İstemci createdAt göndererek geçmiş tarihli kayıt oluşturabiliyor, id: 500 gönderince 500 alıyor
+
+**1. Belirti:**
+
+İstemcinin gönderdiği `createdAt` değeri kabul edilerek geçmiş tarihli kayıt oluşturulabilir. `id: 500` gönderildiğinde ise veritabanının identity alanına açık değer ekleme girişimi nedeniyle `500 Internal Server Error` oluşabilir.
+
+**2. Katman:**
+
+Binding / Veritabanı
+
+**3. Düzeltme:**
+
+Veritabanı entity'si doğrudan request olarak kullanılmamalı, ayrı bir Request DTO oluşturulmalı ve ID ile CreatedAt gibi sistem alanları sunucu tarafından atanmalıdır.
+
+---
+
+## Durum 6 — GET /api/bookings?page=2 isteği 415 dönüyor
+
+**1. Belirti:**
+
+`415 Unsupported Media Type` döner. GET isteğindeki BookingFilter parametresi body üzerinden okunmaya çalışılıyor olabilir.
+
+**2. Katman:**
+
+Binding
+
+**3. Düzeltme:**
+
+GET isteğinde filtre parametresi `[FromQuery]` ile işaretlenerek query string üzerinden alınmalıdır.
+
+---
+
+## Durum 7 — bookingDate gönderilmediğinde veritabanına 0001-01-01 yazılıyor
+
+**1. Belirti:**
+
+POST isteği `201 Created` döner ve veritabanına `0001-01-01` tarihi kaydedilir. Çünkü DateOnly değer tipinin varsayılan değeri budur.
+
+**2. Katman:**
+
+Binding / Validation
+
+**3. Düzeltme:**
+
+BookingDate nullable yapılmalı ve zorunluluk doğrulaması uygulanarak istemcinin tarih göndermesi sağlanmalıdır.
+
+---
+
+## Durum 8 — xx A-101 yy değeri oda kodu deseninden geçiyor
+
+**1. Belirti:**
+
+Geçersiz oda kodu olmasına rağmen regex eşleşmesi bulunduğu için değer doğrulamadan geçebilir ve POST isteği başarılı olabilir.
+
+**2. Katman:**
+
+Validation
+
+**3. Düzeltme:**
+
+Regex deseninin başına `^`, sonuna `$` eklenerek tüm metnin belirtilen formata uyması zorunlu hale getirilmelidir.
+
+---
+
+## Durum 9 — attendeeCount: 0 ve endTime < startTime gönderildiğinde yalnızca kişi sayısı hatası geliyor. API bozuk mu?
+
+**1. Belirti:**
+
+İlk istekte `400 Bad Request` döner ve yalnızca attendeeCount hatası görünür. Kişi sayısı düzeltildiğinde bu defa saat aralığı hatası ortaya çıkar.
+
+**2. Katman:**
+
+Validation / Action
+
+**3. Açıklama:**
+
+Hayır, API bozuk değildir. Bu beklenen bir doğrulama sıralamasıdır. Öncelikle model üzerindeki Data Annotation doğrulamaları çalışır. `attendeeCount: 0` değeri `[Range]` doğrulamasını geçemediğinde `[ApiController]` otomatik olarak 400 döndürür ve action metodu çalıştırılmaz. Dolayısıyla action içerisindeki saat kontrolüne henüz ulaşılmaz. Kişi sayısı düzeltildiğinde model doğrulaması başarılı olur ve action çalışarak saat aralığı hatasını tespit eder.
+
+---
+
+## Genel Sonuç
+
+Bu ödevde API geliştirme sırasında karşılaşılabilecek farklı hata türleri incelenmiştir.
+
+Özellikle şu konular üzerinde durulmuştur:
+
+- Routing ve route constraint kullanımı
+- Model Binding ve veri dönüşümleri
+- Data Annotation ve otomatik validation
+- Action içerisinde iş kurallarının kontrol edilmesi
+- Entity ile Request DTO arasındaki fark
+- Veritabanı kayıt işlemleri ve identity alanları
+- GET isteklerinde query parametrelerinin kullanılması
+- HTTP status code ve Location header davranışları
+
+**Önemli çıkarım:** Bir API hatasını çözebilmek için yalnızca dönen HTTP durum koduna bakmak yeterli değildir. Hatanın hangi katmanda meydana geldiğini belirlemek, doğru çözümü bulmanın ilk adımıdır.
