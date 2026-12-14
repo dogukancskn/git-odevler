@@ -94,3 +94,56 @@ Basit yetkilendirmede Roles, karmaşık yetkilendirmede Policy tercih edilir.
 **c) MVC ve API rotaları:** `{controller=Home}/{action=Index}/{id?}` geleneksel MVC rotasıdır. `[Route("api/[controller]")]` ise Attribute Routing kullanarak API endpoint'lerini tanımlar.
 
 **d) HTML Encode:** Razor'da `@Model.Title` varsayılan olarak HTML Encode edilir. Kullanıcıdan gelen zararlı HTML ve JavaScript kodlarının çalışmasını engelleyerek XSS saldırılarına karşı koruma sağlar.
+
+
+# Ödev 3 – Repository ve Service Layer
+
+## 1. Repository Lifetime Deneyleri
+
+### Singleton
+- POST sonrası GET sonucu:
+- Açıklama:
+
+### Scoped
+- POST sonrası GET sonucu:
+- Açıklama:
+
+### Transient
+- POST sonrası GET sonucu:
+- Açıklama:
+
+## 2. Service Lifetime Deneyi
+
+Repository Singleton ve TicketService Singleton olduğunda:
+- Hata oluştu mu?
+- Neden?
+
+## 3. Eksik Dependency Injection Kayıtları
+
+### ITicketRepository kaydı kaldırıldığında
+- Hata ne zaman oluştu?
+- Hata mesajı:
+
+### TicketService kaydı kaldırıldığında
+- Hata ne zaman oluştu?
+- Hata mesajı:
+
+## 4. Thread Safety
+
+InMemoryTicketRepository Singleton olarak kullanıldığında
+List<Ticket> üzerinde eş zamanlı işlemler gerçekleşebilir.
+
+List<Ticket> thread-safe değildir. Gerçek bir uygulamada
+eş zamanlı erişimi kontrol etmek için lock veya thread-safe
+bir koleksiyon kullanılmalıdır.
+
+## 5. Validasyon ve İş Kuralları
+
+Aynı başlıkta açık talep oluşturma kuralı
+CreateTicketRequest içerisinde değil, TicketService
+içerisinde kontrol edilmelidir.
+
+Çünkü bu kural yalnızca gönderilen verinin biçimiyle
+ilgili değildir; mevcut kayıtların durumuna ve kullanıcıya
+bağlı bir iş kuralıdır.
+

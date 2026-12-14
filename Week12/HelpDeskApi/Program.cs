@@ -1,5 +1,7 @@
 using HelpDeskApi.Data;
 using HelpDeskApi.Models;
+using HelpDeskApi.Repositories;
+using HelpDeskApi.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
@@ -20,6 +22,9 @@ builder.Services
     .AddRoles<IdentityRole>()
     .AddEntityFrameworkStores<HelpDeskDbContext>();
 
+builder.Services.AddSingleton<ITicketRepository, InMemoryTicketRepository>();
+
+builder.Services.AddScoped<TicketService>();
 var app = builder.Build();
 
 if (app.Environment.IsDevelopment())
