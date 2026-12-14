@@ -1,0 +1,6 @@
+@HelpDeskApi_HostAddress = http://localhost:5250
+
+GET {{HelpDeskApi_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
