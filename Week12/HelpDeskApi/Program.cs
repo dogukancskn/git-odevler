@@ -24,7 +24,30 @@ builder.Services
 
 // builder.Services.AddSingleton<ITicketRepository, InMemoryTicketRepository>();
 
-builder.Services.AddScoped<ITicketRepository,EFCoreTicketRepository>();
+builder.Services.AddScoped<ITicketRepository, EFCoreTicketRepository>();
+
+var prioritySuggester = builder.Configuration["PrioritySuggester"] ?? "Keyword";
+switch (prioritySuggester)
+{
+    case "Keyword":
+        builder.Services.AddSingleton<IPrioritySuggestionService, KeywordPrioritySuggestionService>();
+
+        break;
+    case "Fake":
+        builder.Services.AddSingleton<IPrioritySuggestionService, FakePrioritySuggestionService>();
+        break;
+
+    case "Failing":
+        builder.Services.AddSingleton<
+            IPrioritySuggestionService,
+            FailingPrioritySuggestionService>();
+        break;
+
+    default:
+        throw new InvalidOperationException(
+            $"Geçersiz PrioritySuggester değeri: {prioritySuggester}. " +
+            "Geçerli değerler: Keyword, Fake, Failing.");
+}
 
 builder.Services.AddScoped<TicketService>();
 

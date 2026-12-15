@@ -277,3 +277,95 @@ yetkisini kontrol etmek için kullanılacaktır.
 
 Ödev 7'de Customer kullanıcısının kendi talebini
 doğrudan kapatabilmesi gibi yetkilendirme kuralları eklenecektir.
+
+# Ödev 5 – Dış Servis Soyutlaması: Öncelik Önerisi
+
+## 1. Üç sağlayıcının test edilmesi
+
+### Soru:
+Üç sağlayıcıyı da sırayla deneyin. `"Sunucu çöktü, acil destek"` başlığı ile gönderdiğiniz talebin `priority` değerini yazın. Failing iken `201` mı geldi? Log satırını yapıştırın.
+
+### Cevap:
+
+**KeywordPrioritySuggestionService:**
+
+`PrioritySuggester` değeri `Keyword` olarak ayarlandı. Talep başlığında ve açıklamasında acil durum belirten kelimeler bulunduğu için servis `high` önceliğini döndürdü.
+
+Sonuç: `201 Created`
+
+Dönen priority: `high`
+
+**FakePrioritySuggestionService:**
+
+`PrioritySuggester` değeri `Fake` olarak ayarlandı. Fake servis, talep içeriğini analiz etmeden her zaman `normal` değerini döndürdü.
+
+Sonuç: `201 Created`
+
+Dönen priority: `normal`
+
+**FailingPrioritySuggestionService:**
+
+`PrioritySuggester` değeri `Failing` olarak ayarlandı. Servis `PrioritySuggestionException` fırlattı. Ancak TicketService içerisindeki try-catch bloğu hatayı yakaladı, önceliği `normal` olarak belirledi ve talep oluşturma işlemine devam etti.
+
+Sonuç: `201 Created`
+
+Dönen priority: `normal`
+
+Log mesajı:
+
+```text
+Öncelik öneri servisi başarısız oldu. Normal öncelik kullanılacak.
+```
+
+## 2. İstemcinin priority göndermesi
+
+### Soru:
+`priority: "high"` gönderip öneri servisini `Failing` yaptığınızda log yazıldı mı? Neden?
+
+### Cevap:
+
+Hayır, log yazılmadı. Çünkü TicketService içerisindeki CreateAsync metodunda öncelikle istemcinin priority gönderip göndermediği kontrol edilir.
+
+İstemci bir priority değeri gönderirse bu değer doğrudan kullanılır ve öneri servisi çağrılmaz. Bu nedenle Failing servisi çalışmaz, herhangi bir exception oluşmaz ve LogWarning yazılmaz.
+
+## 3. Servis yaşam süresi
+
+### Soru:
+`IPrioritySuggestionService`'i Singleton, Scoped ya da Transient kaydetmek sonucu değiştirir mi? Hangisini seçtiniz ve neden? (Durumsuz (stateless) bir servisin ömrü ne olmalı?)
+
+### Cevap:
+
+Bu projedeki üç sağlayıcı da stateless olduğu için Singleton, Scoped veya Transient kullanılması normal çalışma koşullarında döndürülen öncelik sonucunu değiştirmez.
+
+Ben Singleton yaşam süresini tercih ettim. Çünkü servisler herhangi bir kullanıcıya ait veri veya değişken durum tutmuyor. Her istek için yeniden nesne oluşturulmasına gerek yoktur.
+
+Stateless servislerde Singleton genellikle uygun bir tercihtir. Ancak servise ileride Scoped bir bağımlılık eklenirse yaşam süresi yeniden değerlendirilmelidir.
+
+## 4. HttpClient kullanımı
+
+### Soru:
+Gerçek bir sağlayıcı (HTTP ile çağrılan) yazsaydınız `new HttpClient()` yerine `AddHttpClient<T>` neden kullanılırdı?
+
+### Cevap:
+
+`AddHttpClient<T>` HTTP bağlantılarının yönetimini ve bağlantı havuzunun verimli kullanılmasını sağlar. Her istekte `new HttpClient()` oluşturmak gereksiz kaynak tüketimine ve socket sorunlarına neden olabilir.
+
+## 5. API anahtarının saklanması
+
+### Soru:
+API anahtarını nereden okurdunuz?
+
+### Cevap:
+
+API anahtarını doğrudan kaynak kod içerisine veya GitHub'a yüklenen appsettings.json dosyasına yazmazdım. Development ortamında User Secrets, production ortamında ise Environment Variables veya Azure Key Vault gibi güvenli secret yönetim sistemlerini kullanırdım.
+
+## 6. Program.cs seçim mantığı
+
+### Soru:
+Program.cs şişmesin. Seçim mantığı 15 satırı geçiyorsa neyi nereye taşıyacağınızı açıklayın.
+
+### Cevap:
+
+Sağlayıcı seçimini Program.cs içerisinde switch-case ile gerçekleştirdim. Bu mantık büyürse ayrı bir DependencyInjection veya ServiceRegistration extension sınıfına taşıyabilirim.
+
+Böylece Program.cs içerisindeki servis kayıtları daha düzenli hale gelir ve sağlayıcı seçimi ayrı bir sorumluluk olarak yönetilir.

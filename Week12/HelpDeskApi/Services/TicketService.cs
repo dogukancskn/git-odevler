@@ -5,6 +5,7 @@ using HelpDeskApi.Repositories;
 namespace HelpDeskApi.Services;
 
 public class TicketService(ITicketRepository ticketRepository,
+    IPrioritySuggestionService prioritySuggestionService,
     ILogger<TicketService> logger)
 {
     public async Task<List<TicketResponse>> GetAllAsync()
@@ -55,12 +56,47 @@ public class TicketService(ITicketRepository ticketRepository,
             throw new DuplicateTicketException();
         }
 
+        string priority;
+        if (!string.IsNullOrWhiteSpace(request.Priority))
+        {
+            priority = request.Priority;
+        }
+        else
+        {
+            try
+            {
+                priority = await prioritySuggestionService
+                    .SuggestPriorityAsync(
+                        request.Title,
+                        request.Description
+                    );
+                if (priority is not ("low" or "normal" or "high"))
+                {
+                    logger.LogWarning(
+                        "Öneri servisi geçersiz öncelik döndürdü: {Priority}. Normal kullanılacak.",
+                        priority);
+
+                    priority = "normal";
+                }
+
+            }
+            catch (Exception ex)
+            {
+
+                logger.LogWarning(
+                    ex,
+                       "Öncelik öneri servisi başarısız oldu. Normal öncelik kullanılacak."
+                );
+                priority = "normal";
+            }
+        }
+
         var ticket = new Ticket
         {
             Title = request.Title,
             Description = request.Description,
             Category = request.Category,
-            Priority = request.Priority ?? "normal",
+            Priority = priority,
             Status = "Open",
             CreatedById = userId,
             CreatedAt = DateTime.UtcNow
