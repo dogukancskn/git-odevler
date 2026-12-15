@@ -1,3 +1,4 @@
+using HelpDeskApi.Data;
 using HelpDeskApi.Models;
 using HelpDeskApi.Services;
 using Microsoft.AspNetCore.Http;
@@ -59,6 +60,36 @@ namespace HelpDeskApi.Controllers
                 return Problem(
                     statusCode: StatusCodes.Status409Conflict,
                     title: ex.Message);
+            }
+        }
+
+        [HttpPut("{id:int}/status")]
+        public async Task<ActionResult<TicketResponse>> UpdateStatus(
+            int id,
+            [FromBody] UpdateTicketStatusRequest request
+        )
+        {
+            try
+            {
+                const string userRole = Roles.Agent;
+
+                var ticket = await ticketService.UpdateStatusAsync(id, request.Status,
+                userRole);
+
+                if (ticket is null)
+                {
+                    return NotFound();
+                }
+
+                return Ok(ticket);
+
+            }
+            catch (InvalidStatusTransitionException ex)
+            {
+                return Problem(
+                    statusCode: StatusCodes.Status409Conflict,
+                    title: ex.Message
+                );
             }
         }
     }

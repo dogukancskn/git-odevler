@@ -147,3 +147,133 @@ içerisinde kontrol edilmelidir.
 ilgili değildir; mevcut kayıtların durumuna ve kullanıcıya
 bağlı bir iş kuralıdır.
 
+
+# Ödev 4 – EF Core Repository ve Durum Makinesi
+
+## 1. EF Core Repository
+
+### AsNoTracking Kullanımı
+
+GetAllAsync metodunda AsNoTracking kullandım.
+
+Çünkü listeleme işleminde kayıtları yalnızca okumak istiyorum.
+Bu kayıtlar üzerinde değişiklik yapmayacağım. AsNoTracking,
+EF Core'un entity takibi yapmasını önleyerek performans avantajı sağlar.
+
+### GetByIdAsync – Tracked veya NoTracking?
+
+GetByIdAsync metodunda takipli (tracked) sorgu kullandım.
+
+Çünkü durum güncelleme işleminde kaydı ID üzerinden getiriyorum.
+Ardından Ticket nesnesinin Status ve ClosedAt alanlarını değiştiriyorum.
+
+EF Core değişiklikleri takip ettiği için SaveChangesAsync
+çağrıldığında değişiklikleri algılayıp veritabanına kaydediyor.
+
+### Büyük/Küçük Harf Duyarsızlığı
+
+ExistsOpenWithTitleAsync metodunda karşılaştırmayı doğrudan
+LINQ sorgusu içerisinde yaptım.
+
+SQL Server'ın yaygın varsayılan collation ayarı
+case-insensitive (CI) olduğu için büyük ve küçük harfler
+eşit kabul edilebilir.
+
+Örneğin "Internet" ve "internet" aynı kabul edilir.
+
+Bu nedenle ToLower() kullanmak zorunda değilim.
+Ancak bu davranış veritabanının veya sütunun collation
+ayarına bağlıdır. Case-sensitive bir collation kullanılırsa
+karşılaştırma davranışı değişebilir.
+
+## 2. Repository Değişimi
+
+Ödev 3'te InMemoryTicketRepository kullanıyordum.
+
+Ödev 4'te EFCoreTicketRepository sınıfını oluşturarak
+SQL Server üzerinden veri erişimini sağladım.
+
+Program.cs içerisinde Repository kaydını değiştirdim:
+
+InMemoryTicketRepository yerine EFCoreTicketRepository
+Scoped olarak kaydedildi.
+
+TicketService ve TicketsController dosyalarında
+repository değişimi sırasında herhangi bir değişiklik yapmadım.
+
+Çünkü her iki katman da ITicketRepository arayüzü üzerinden
+çalışmaktadır.
+
+Durum makinesi eklendikten sonra TicketService ve
+TicketsController dosyaları yeni işlevler nedeniyle değiştirildi.
+
+## 3. TicketService Singleton Deneyi
+
+TicketService yaşam süresini geçici olarak Singleton yaptım.
+
+Kullanılan kayıt:
+
+builder.Services.AddSingleton<TicketService>();
+
+Uygulama başlatıldığında hata oluştu.
+
+Hata mesajının ilk satırı:
+
+[Buraya kendi terminalindeki hata mesajının ilk satırını ekle.]
+
+Ödev 3'te hata oluşmamıştı çünkü InMemoryTicketRepository
+de Singleton olarak kaydedilmişti.
+
+Ödev 4'te EFCoreTicketRepository Scoped olarak kaydedildi.
+Singleton olan TicketService, Scoped bir servisi bağımlılık
+olarak alamaz.
+
+Bu nedenle TicketService tekrar Scoped olarak kaydedildi.
+
+## 4. HTTP 400 ve HTTP 409 Farkı
+
+Geçersiz bir durum değeri gönderildiğinde örneğin:
+
+{
+    "status": "Banana"
+}
+
+UpdateTicketStatusRequest içerisindeki RegularExpression
+validasyonu başarısız olur.
+
+[ApiController] sayesinde model doğrulaması otomatik yapılır
+ve HTTP 400 Bad Request döndürülür.
+
+Ancak Open durumundan doğrudan Closed durumuna geçmek gibi
+iş kurallarına aykırı bir işlemde InvalidStatusTransitionException
+fırlatılır.
+
+Controller bu exception'ı yakalayarak HTTP 409 Conflict
+ve ProblemDetails yanıtı döndürür.
+
+400, gönderilen verinin geçersiz olduğunu;
+409 ise isteğin mevcut kaynak durumuyla çakıştığını belirtir.
+
+## 5. Eş Zamanlı Güncelleme
+
+İki Agent aynı anda aynı Ticket kaydını InProgress
+durumuna geçirmek isterse her iki istek de başlangıçta
+Open durumunu okuyabilir.
+
+İki istek de geçişi geçerli kabul edebilir.
+
+Veritabanında eş zamanlı güncelleme kontrolü bulunmadığı
+için son kaydeden işlem önceki değişikliği ezebilir.
+
+Bu problemi çözmek için ileride optimistic concurrency
+veya concurrency token kullanılabilir.
+
+## 6. UpdateStatusAsync ve Kullanıcı Rolü
+
+UpdateStatusAsync metoduna userRole parametresi ekledim.
+
+Bu parametre ileride kullanıcı rolüne göre durum değiştirme
+yetkisini kontrol etmek için kullanılacaktır.
+
+Ödev 7'de Customer kullanıcısının kendi talebini
+doğrudan kapatabilmesi gibi yetkilendirme kuralları eklenecektir.

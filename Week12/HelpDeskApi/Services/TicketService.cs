@@ -70,4 +70,60 @@ public class TicketService(ITicketRepository ticketRepository,
 
         return TicketResponse.From(ticket);
     }
+
+    public async Task<TicketResponse?> UpdateStatusAsync(
+        int id, string newStatus, string userRole
+    )
+    {
+        var ticket = await ticketRepository.GetByIdAsync(id);
+
+        if (ticket is null)
+        {
+            return null;
+        }
+
+        var currentStatus = ticket.Status;
+
+        if (currentStatus == newStatus)
+        {
+            logger.LogWarning(
+                "Ticket {TicketId} zaten {Status} durumunda.",
+                id,
+                currentStatus
+            );
+
+            throw new InvalidStatusTransitionException(currentStatus, newStatus);
+        }
+
+        var isValidTransition =
+            currentStatus == "Open" &&
+            newStatus == "InProgress"
+            ||
+            currentStatus == "InProgress" &&
+            newStatus == "Closed";
+
+        if (!isValidTransition)
+        {
+            logger.LogWarning(
+                "Ticket {TicketId} için geçersiz durum geçişi: {CurrentStatus} -> {NewStatus}",
+                id,
+                currentStatus,
+                newStatus);
+
+            throw new InvalidStatusTransitionException(
+                currentStatus,
+                newStatus);
+        }
+
+        ticket.Status = newStatus;
+
+        if (newStatus == "Closed")
+        {
+            ticket.ClosedAt = DateTime.UtcNow;
+        }
+
+        await ticketRepository.UpdateAsync(id, ticket);
+
+        return TicketResponse.From(ticket);
+    }
 }

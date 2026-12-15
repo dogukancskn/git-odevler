@@ -22,9 +22,12 @@ builder.Services
     .AddRoles<IdentityRole>()
     .AddEntityFrameworkStores<HelpDeskDbContext>();
 
-builder.Services.AddSingleton<ITicketRepository, InMemoryTicketRepository>();
+// builder.Services.AddSingleton<ITicketRepository, InMemoryTicketRepository>();
+
+builder.Services.AddScoped<ITicketRepository,EFCoreTicketRepository>();
 
 builder.Services.AddScoped<TicketService>();
+
 var app = builder.Build();
 
 if (app.Environment.IsDevelopment())
