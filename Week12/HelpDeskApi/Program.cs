@@ -1,9 +1,12 @@
+using System.Text;
 using HelpDeskApi.Data;
 using HelpDeskApi.Models;
 using HelpDeskApi.Repositories;
 using HelpDeskApi.Services;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -20,9 +23,55 @@ options.UseSqlServer(
 builder.Services
     .AddIdentityCore<ApplicationUser>()
     .AddRoles<IdentityRole>()
+    .AddSignInManager()
     .AddEntityFrameworkStores<HelpDeskDbContext>();
 
 // builder.Services.AddSingleton<ITicketRepository, InMemoryTicketRepository>();
+
+var jwtIssuer = builder.Configuration["Jwt:Issuer"];
+var jwtAudience = builder.Configuration["Jwt:Audience"];
+var jwtKey = builder.Configuration["Jwt:Key"];
+
+if (string.IsNullOrWhiteSpace(jwtIssuer) ||
+    string.IsNullOrWhiteSpace(jwtAudience) ||
+    string.IsNullOrWhiteSpace(jwtKey))
+{
+    throw new InvalidOperationException(
+        "JWT yapılandırması eksik. Issuer, Audience ve Key gereklidir.");
+}
+
+var keyBytes = Encoding.UTF8.GetBytes(jwtKey);
+
+if (keyBytes.Length < 32)
+{
+    throw new InvalidOperationException(
+        "Jwt:Key en az 32 byte uzunluğunda olmalıdır.");
+}
+
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.TokenValidationParameters =
+            new TokenValidationParameters
+            {
+                ValidateIssuer = true,
+                ValidIssuer = jwtIssuer,
+
+                ValidateAudience = true,
+                ValidAudience = jwtAudience,
+
+                ValidateIssuerSigningKey = true,
+                IssuerSigningKey =
+                    new SymmetricSecurityKey(keyBytes),
+
+                ValidateLifetime = true,
+
+                ClockSkew = TimeSpan.Zero
+            };
+    });
+
+builder.Services.AddAuthorization();
 
 builder.Services.AddScoped<ITicketRepository, EFCoreTicketRepository>();
 
@@ -50,6 +99,7 @@ switch (prioritySuggester)
 }
 
 builder.Services.AddScoped<TicketService>();
+builder.Services.AddScoped<JwtTokenService>();
 
 var app = builder.Build();
 

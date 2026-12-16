@@ -369,3 +369,41 @@ Program.cs şişmesin. Seçim mantığı 15 satırı geçiyorsa neyi nereye taş
 Sağlayıcı seçimini Program.cs içerisinde switch-case ile gerçekleştirdim. Bu mantık büyürse ayrı bir DependencyInjection veya ServiceRegistration extension sınıfına taşıyabilirim.
 
 Böylece Program.cs içerisindeki servis kayıtları daha düzenli hale gelir ve sağlayıcı seçimi ayrı bir sorumluluk olarak yönetilir.
+
+# Ödev 6 – Identity ve JWT Değerlendirme
+
+### 1. JWT payload içerisinde hangi claim'ler bulunmaktadır? Kullanıcının parolası token içerisinde yer alır mı?
+
+JWT payload içerisinde `sub`, `email` ve rol claim'leri bulunmaktadır. Ayrıca `iss`, `aud` ve `exp` gibi token doğrulama bilgileri yer alır.
+
+Kullanıcının parolası JWT içerisinde bulunmaz. Parola Identity tarafından hash'lenerek veritabanında saklanır ve token'a eklenmez.
+
+### 2. JWT token'ın payload bölümündeki rol bilgisi değiştirilirse ne olur?
+
+JWT'nin payload bölümü değiştirilirse token'ın imzası geçersiz hale gelir. Sunucu imza doğrulaması yaptığı için değiştirilmiş token'ı kabul etmez. Yetkilendirme gerektiren bir endpoint'e gönderildiğinde 401 Unauthorized yanıtı alınır.
+
+### 3. Register isteğinde neden Role bilgisi alınmaz?
+
+Kullanıcı kendi rolünü belirleyememelidir. Aksi durumda kötü niyetli bir kullanıcı kayıt sırasında kendisine Admin rolü verebilir. Kullanıcı rolleri sunucu tarafından belirlenmelidir. Normal kayıt işlemlerinde Customer rolü atanır.
+
+### 4. Aynı e-posta adresiyle tekrar kayıt yapılırsa neden 409 Conflict döndürülür?
+
+E-posta adresi zaten kayıtlı olduğu için yeni kayıt mevcut kaynakla çakışır. Bu nedenle 409 Conflict döndürülür.
+
+### 5. ClockSkew nedir? Varsayılan değeri nedir?
+
+ClockSkew, sunucu ve istemci saatleri arasındaki farklılıkları tolere etmek için kullanılan zaman esnekliğidir. Varsayılan değeri 5 dakikadır.
+
+ClockSkew sıfır yapılmazsa token'ın sona erdiği zamandan sonraki birkaç dakika boyunca hâlâ geçerli kabul edilmesi mümkündür. Bu nedenle token süresinin dolduğu anı test ederken varsayılan tolerans yanıltıcı olabilir.
+
+Projemizde `ClockSkew = TimeSpan.Zero` kullanılarak bu tolerans kaldırılmıştır.
+
+### 6. Kullanıcının rolü Admin'den Agent'a değiştirilirse eski JWT token ne olur?
+
+JWT stateless bir yapıya sahiptir. Token oluşturulduğu sıradaki rol bilgilerini taşır. Kullanıcının veritabanındaki rolü değişse bile eski token otomatik olarak güncellenmez.
+
+Eski token süresi dolana kadar eski rol bilgisini taşımaya devam eder. Kullanıcı yeniden giriş yaparak yeni rol bilgilerini içeren bir token almalıdır.
+
+### 7. JWT token neden 2 saat geçerlidir?
+
+Token süresi `Jwt:ExpiryMinutes` ayarı üzerinden belirlenmektedir. Projemizde bu değer 120 dakika olarak ayarlanmıştır. Böylece oluşturulan token 2 saat sonra geçerliliğini kaybeder.
