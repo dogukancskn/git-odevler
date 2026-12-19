@@ -71,7 +71,14 @@ builder.Services
             };
     });
 
-builder.Services.AddAuthorization();
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy("CanManageTickets", policy =>
+        policy.RequireRole(Roles.Agent, Roles.Admin));
+
+    options.AddPolicy("CanDeleteTickets", policy =>
+        policy.RequireRole(Roles.Admin));
+});
 
 builder.Services.AddScoped<ITicketRepository, EFCoreTicketRepository>();
 

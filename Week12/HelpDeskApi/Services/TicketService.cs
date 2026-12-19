@@ -1,25 +1,60 @@
 using System;
+using HelpDeskApi.Data;
 using HelpDeskApi.Models;
 using HelpDeskApi.Repositories;
+using Microsoft.AspNetCore.Identity;
 
 namespace HelpDeskApi.Services;
 
 public class TicketService(ITicketRepository ticketRepository,
     IPrioritySuggestionService prioritySuggestionService,
+    UserManager<ApplicationUser> userManager,
     ILogger<TicketService> logger)
 {
-    public async Task<List<TicketResponse>> GetAllAsync()
+    public async Task<List<TicketResponse>> GetAllAsync(string userId,
+        bool isStaff)
     {
-        var tickets = await ticketRepository.GetAllAsync();
+        var tickets = await ticketRepository.GetAllAsync(userId, isStaff);
 
         return tickets
             .Select(TicketResponse.From)
             .ToList();
     }
 
-    public async Task<TicketResponse?> GetByIdAsync(int id)
+    public async Task<TicketResponse?> AssignAsync(
+        int id,
+        string assignedToId
+    )
     {
         var ticket = await ticketRepository.GetByIdAsync(id);
+        if (ticket is null)
+        {
+            return null;
+        }
+
+        var agent = await userManager.FindByIdAsync(assignedToId);
+        if (agent is null)
+        {
+            throw new InvalidAssignedAgentException(
+                "Atanacak kullanıcı bulunamadı.");
+        }
+
+        var isAgent = await userManager.IsInRoleAsync(agent, Roles.Agent);
+
+        if (!isAgent)
+        {
+            throw new InvalidAssignedAgentException(
+                "Talep yalnızca Agent rolündeki bir kullanıcıya atanabilir.");
+        }
+        ticket.AssignedToId = agent.Id;
+
+        await ticketRepository.UpdateAsync(id, ticket);
+        return TicketResponse.From(ticket);
+    }
+
+    public async Task<TicketResponse?> GetByIdAsync(int id, string userId, bool isStaff)
+    {
+        var ticket = await ticketRepository.GetByIdForUserAsync(id, userId, isStaff);
 
         if (ticket is null) return null;
 
@@ -108,7 +143,7 @@ public class TicketService(ITicketRepository ticketRepository,
     }
 
     public async Task<TicketResponse?> UpdateStatusAsync(
-        int id, string newStatus, string userRole
+        int id, string newStatus, string userId, bool isStaff
     )
     {
         var ticket = await ticketRepository.GetByIdAsync(id);
@@ -118,34 +153,42 @@ public class TicketService(ITicketRepository ticketRepository,
             return null;
         }
 
+        if (!isStaff && ticket.CreatedById != userId)
+        {
+            return null;
+        }
+        if (!isStaff && newStatus != "Closed")
+        {
+            throw new TicketForbiddenException();
+        }
+
         var currentStatus = ticket.Status;
 
         if (currentStatus == newStatus)
         {
-            logger.LogWarning(
-                "Ticket {TicketId} zaten {Status} durumunda.",
-                id,
-                currentStatus
-            );
 
             throw new InvalidStatusTransitionException(currentStatus, newStatus);
         }
 
-        var isValidTransition =
-            currentStatus == "Open" &&
-            newStatus == "InProgress"
-            ||
-            currentStatus == "InProgress" &&
-            newStatus == "Closed";
+        bool isValidTransition;
+        if (isStaff)
+        {
+            isValidTransition =
+                (currentStatus == "Open" &&
+                 newStatus == "InProgress") ||
+                (currentStatus == "InProgress" &&
+                 newStatus == "Closed");
+        }
+        else
+        {
+            isValidTransition =
+                newStatus == "Closed" &&
+                (currentStatus == "Open" ||
+                 currentStatus == "InProgress");
+        }
 
         if (!isValidTransition)
         {
-            logger.LogWarning(
-                "Ticket {TicketId} için geçersiz durum geçişi: {CurrentStatus} -> {NewStatus}",
-                id,
-                currentStatus,
-                newStatus);
-
             throw new InvalidStatusTransitionException(
                 currentStatus,
                 newStatus);
@@ -161,5 +204,18 @@ public class TicketService(ITicketRepository ticketRepository,
         await ticketRepository.UpdateAsync(id, ticket);
 
         return TicketResponse.From(ticket);
+    }
+
+    public async Task<bool> DeleteAsync(int id)
+    {
+        var ticket = await ticketRepository.GetByIdAsync(id);
+        if (ticket is null)
+        {
+            return false;
+        }
+
+        await ticketRepository.DeleteAsync(id);
+
+        return true;
     }
 }

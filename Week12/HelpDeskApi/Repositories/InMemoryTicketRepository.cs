@@ -1,4 +1,4 @@
-using System;
+
 using HelpDeskApi.Models;
 
 namespace HelpDeskApi.Repositories;
@@ -9,9 +9,18 @@ public class InMemoryTicketRepository : ITicketRepository
 
     private int _nextId = 1;
 
-    public Task<List<Ticket>> GetAllAsync()
+    public Task<List<Ticket>> GetAllAsync(
+        string userId,
+        bool isStaff)
     {
-        return Task.FromResult(_tickets.ToList());
+        var query = _tickets.AsEnumerable();
+
+        if (!isStaff)
+        {
+            query = query.Where(t => t.CreatedById == userId);
+        }
+
+        return Task.FromResult(query.ToList());
     }
 
     public Task<Ticket?> GetByIdAsync(int id)
@@ -21,18 +30,35 @@ public class InMemoryTicketRepository : ITicketRepository
         return Task.FromResult(ticket);
     }
 
+    public Task<Ticket?> GetByIdForUserAsync(
+        int id,
+        string userId,
+        bool isStaff)
+    {
+        var ticket = _tickets.FirstOrDefault(t =>
+            t.Id == id &&
+            (isStaff || t.CreatedById == userId));
+
+        return Task.FromResult(ticket);
+    }
+
     public Task AddAsync(Ticket ticket)
     {
-        ticket.Id = _nextId;
+        ticket.Id = _nextId++;
 
         _tickets.Add(ticket);
+
         return Task.CompletedTask;
     }
 
     public Task UpdateAsync(int id, Ticket ticket)
     {
         var existingTicket = _tickets.FirstOrDefault(t => t.Id == id);
-        if (existingTicket is null) return Task.CompletedTask;
+
+        if (existingTicket is null)
+        {
+            return Task.CompletedTask;
+        }
 
         existingTicket.Title = ticket.Title;
         existingTicket.Description = ticket.Description;
@@ -61,21 +87,22 @@ public class InMemoryTicketRepository : ITicketRepository
     {
         var count = _tickets.Count(t =>
             t.CreatedById == userId &&
-            t.Status != "Closed"
-        );
+            t.Status != "Closed");
 
         return Task.FromResult(count);
     }
 
-    public Task<bool> ExistsOpenWithTitleAsync(string userId, string title)
+    public Task<bool> ExistsOpenWithTitleAsync(
+        string userId,
+        string title)
     {
         var exists = _tickets.Any(t =>
-           t.CreatedById == userId &&
-           t.Status != "Closed" &&
-           string.Equals(
-               t.Title,
-               title,
-               StringComparison.OrdinalIgnoreCase));
+            t.CreatedById == userId &&
+            t.Status != "Closed" &&
+            string.Equals(
+                t.Title,
+                title,
+                StringComparison.OrdinalIgnoreCase));
 
         return Task.FromResult(exists);
     }

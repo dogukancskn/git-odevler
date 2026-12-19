@@ -407,3 +407,232 @@ Eski token süresi dolana kadar eski rol bilgisini taşımaya devam eder. Kullan
 ### 7. JWT token neden 2 saat geçerlidir?
 
 Token süresi `Jwt:ExpiryMinutes` ayarı üzerinden belirlenmektedir. Projemizde bu değer 120 dakika olarak ayarlanmıştır. Böylece oluşturulan token 2 saat sonra geçerliliğini kaybeder.
+
+# ÖDEV 7 – Authorization: Rol, Policy ve Sahiplik
+
+## 1. Ödevin Amacı
+
+Bu ödevde JWT ile kimliği doğrulanan kullanıcıların hangi işlemleri yapabileceği belirlenmiştir.
+
+Authentication, kullanıcının kim olduğunu doğrular. Authorization ise kullanıcının ilgili işlemi yapmaya yetkili olup olmadığını kontrol eder.
+
+Projede üç farklı kullanıcı rolü bulunmaktadır:
+
+- Admin
+- Agent
+- Customer
+
+## 2. Policy Tanımları
+
+Projede iki farklı yetkilendirme politikası oluşturulmuştur.
+
+**CanManageTickets:** Agent ve Admin rollerindeki kullanıcıların destek taleplerini yönetmesine izin verir.
+
+**CanDeleteTickets:** Yalnızca Admin rolündeki kullanıcıların destek taleplerini silmesine izin verir.
+
+Policy kullanmanın amacı yetkilendirme kurallarını merkezi olarak yönetmek ve farklı endpoint'lerde tekrar kullanılabilir hale getirmektir.
+
+## 3. Endpoint Yetkilendirmeleri
+
+| Endpoint | Yetki |
+|---|---|
+| POST /api/auth/register | Anonim |
+| POST /api/auth/login | Anonim |
+| GET /api/tickets | Giriş yapmış herkes |
+| GET /api/tickets/{id} | Giriş yapmış herkes |
+| POST /api/tickets | Giriş yapmış herkes |
+| PUT /api/tickets/{id}/assign | Agent ve Admin |
+| PUT /api/tickets/{id}/status | Giriş yapmış herkes, iş kurallarına bağlı |
+| DELETE /api/tickets/{id} | Yalnızca Admin |
+
+TicketsController seviyesinde giriş yapma zorunluluğu getirilmiştir. Register ve Login işlemleri ise kullanıcıların henüz giriş yapmadan kullanabilmesi için anonim erişime açık tutulmuştur.
+
+## 4. Kullanıcı ID'si ve Rol Bilgisinin Alınması
+
+Giriş yapan kullanıcının ID ve rol bilgileri JWT üzerinden alınmaktadır.
+
+Böylece önceki ödevlerde geçici olarak kullanılan demo-user değeri kaldırılmıştır.
+
+Controller, kullanıcının kimlik ve rol bilgilerini alır. Daha sonra bu bilgileri Service katmanına basit parametreler şeklinde gönderir.
+
+Service katmanına doğrudan ClaimsPrincipal gönderilmemiştir. Bunun nedeni Service katmanını HTTP ve ASP.NET Core kimlik doğrulama mekanizmasından bağımsız tutmaktır.
+
+Bu yaklaşım katmanlı mimarinin sorumluluk ayrımına uygundur.
+
+## 5. isStaff Parametresi
+
+isStaff, kullanıcının destek ekibinde olup olmadığını belirten boolean bir değerdir.
+
+- Customer için false.
+- Agent için true.
+- Admin için true.
+
+Agent ve Admin tüm destek taleplerini görüntüleyebilir. Customer ise yalnızca kendi oluşturduğu destek taleplerini görüntüleyebilir.
+
+Bu parametre sayesinde Service ve Repository katmanları kullanıcının destek ekibinde olup olmadığını anlayarak gerekli işlemleri gerçekleştirebilir.
+
+## 6. Sahiplik Kontrolü
+
+Ticket modelinde talebi oluşturan kullanıcı ve talebin atandığı kullanıcı birbirinden ayrı tutulmuştur.
+
+- CreatedById: Talebi oluşturan kullanıcının ID değeridir.
+- AssignedToId: Talebin atandığı kullanıcının ID değeridir.
+
+Customer yalnızca kendi oluşturduğu talepleri görüntüleyebilir. Agent ve Admin ise bütün talepleri görüntüleyebilir.
+
+Başka bir Customer'a ait talep görüntülenmek istendiğinde 404 Not Found döndürülür. Böylece talebin gerçekten var olup olmadığı yetkisiz kullanıcıya açıklanmaz.
+
+Kullanıcının erişim hakkı olmadığı bilinen bir işlemde ise 403 Forbidden kullanılır.
+
+## 7. Status Geçiş Kuralları
+
+Destek taleplerinin durum değiştirme kuralları kullanıcı rollerine göre düzenlenmiştir.
+
+**Agent ve Admin:**
+
+- Open durumundaki talebi InProgress yapabilir.
+- InProgress durumundaki talebi Closed yapabilir.
+
+**Customer:**
+
+- Kendi Open durumundaki talebini Closed yapabilir.
+- Kendi InProgress durumundaki talebini Closed yapabilir.
+- Başka bir kullanıcının talebini kapatamaz.
+- Talebi InProgress durumuna getiremez.
+
+Customer yetkisiz bir işlem yapmaya çalışırsa 403 Forbidden döndürülür.
+
+Aynı durum tekrar gönderilirse veya geçersiz bir durum geçişi yapılırsa 409 Conflict döndürülür.
+
+Talep kapatıldığında kapanış tarihi UTC olarak kaydedilir.
+
+## 8. Assign İşlemi
+
+Assign işlemi, destek talebinin bir Agent kullanıcısına atanmasını sağlar.
+
+Bu işlem yalnızca Agent ve Admin tarafından gerçekleştirilebilir.
+
+Atama sırasında öncelikle talebin varlığı kontrol edilir. Daha sonra atanacak kullanıcının veritabanında bulunup bulunmadığı ve Agent rolüne sahip olup olmadığı doğrulanır.
+
+Atanacak kullanıcı bulunamazsa veya Agent rolünde değilse 400 Bad Request döndürülür.
+
+Talep bulunamazsa 404 Not Found döndürülür.
+
+Atama başarılı olduğunda 200 OK ve güncellenmiş TicketResponse döndürülür.
+
+Atanacak kişinin Admin veya Customer olması kabul edilmez. Çünkü ödev gereği destek talepleri yalnızca Agent rolündeki kullanıcılara atanabilir.
+
+## 9. Delete İşlemi
+
+Destek talebi silme işlemi yalnızca Admin rolündeki kullanıcılar tarafından gerçekleştirilebilir.
+
+Customer ve Agent kullanıcılarının silme yetkisi bulunmamaktadır.
+
+Silme işlemi başarılı olduğunda 204 No Content yanıtı döndürülür. Talep bulunamazsa 404 Not Found döndürülür.
+
+## 10. 401 ve 403 Arasındaki Fark
+
+**401 Unauthorized:** Kullanıcının kimliği doğrulanamamıştır. Örneğin token gönderilmemesi veya geçersiz token kullanılması.
+
+**403 Forbidden:** Kullanıcı sisteme giriş yapmıştır ancak gerçekleştirmek istediği işlem için yetkisi bulunmamaktadır.
+
+### 401 Test İsteği
+
+Authorization bilgisi gönderilmeden destek talepleri listeleme endpoint'ine istek gönderilir.
+
+Beklenen yanıt:
+
+- HTTP durum kodu: 401 Unauthorized
+- WWW-Authenticate: Bearer
+
+JWT Bearer kimlik doğrulaması başarısız olduğunda sunucu kimlik doğrulama challenge'ı oluşturur. Bu nedenle WWW-Authenticate başlığında Bearer değeri beklenir.
+
+### 403 Test İsteği
+
+Agent rolündeki kullanıcı, Admin'e özel destek talebi silme endpoint'ine istek gönderir.
+
+Beklenen yanıt:
+
+- HTTP durum kodu: 403 Forbidden
+- WWW-Authenticate: Normal JWT Bearer davranışında bu yanıtta challenge başlığı bulunmaz.
+
+Bunun nedeni kullanıcının kimliğinin doğrulanmış olması ancak işlem için yeterli yetkiye sahip olmamasıdır.
+
+## 11. Fallback Policy Nedir?
+
+Bir endpoint üzerinde yetkilendirme kuralı unutulursa ve fallback policy tanımlanmamışsa endpoint anonim erişime açık kalabilir.
+
+Projede TicketsController seviyesinde giriş zorunluluğu bulunduğu için metot seviyesinde yetki kuralı unutulsa bile giriş yapmış kullanıcılar erişebilir.
+
+Ancak Admin'e özel silme politikası kaldırılırsa Customer ve Agent kullanıcıları da silme endpoint'ine erişebilir.
+
+Bunu önlemek için fallback policy kullanılabilir. Fallback policy, ayrıca bir yetkilendirme kuralı tanımlanmayan endpoint'lerde varsayılan olarak giriş yapma zorunluluğu getirir.
+
+Register ve Login gibi anonim erişime açık olması gereken endpoint'lerde AllowAnonymous kullanılır.
+
+## 12. Policy Kullanmanın Somut Faydası
+
+Doğrudan rol kontrolü kullanmak da mümkündür. Ancak Policy kullanılması projede yetkilendirme kurallarının merkezi olarak yönetilmesini sağlar.
+
+Örneğin destek taleplerini yönetme yetkisi birden fazla endpoint'te kullanılabilir. Bu kuralın değişmesi durumunda bütün endpoint'leri ayrı ayrı düzenlemek gerekmez.
+
+Ayrıca ileride rol kontrolüne ek olarak kullanıcı hesabının aktif olması veya belirli bir claim değerine sahip olması gibi yeni koşullar eklenebilir.
+
+Bu nedenle Policy kullanımı projenin büyümesi ve bakımının kolaylaşması açısından avantaj sağlar.
+
+## 13. Filtreleme Neden Repository veya Service Katmanında Yapılmalıdır?
+
+Customer kullanıcılarının yalnızca kendi taleplerini görüntüleyebilmesi için filtreleme veritabanı tarafında gerçekleştirilmelidir.
+
+Bütün destek taleplerini önce veritabanından getirip daha sonra Controller içerisinde filtrelemek doğru bir yaklaşım değildir.
+
+Bu yaklaşım gereksiz verilerin uygulamaya taşınmasına, daha fazla bellek kullanılmasına ve ağ üzerinden gereksiz veri aktarılmasına neden olur.
+
+Filtrelemenin Repository veya Service katmanında yapılması sayesinde yalnızca gerekli kayıtlar veritabanından alınır.
+
+Böylece performans artar, veri aktarımı azalır ve sahiplik kontrolü merkezi olarak uygulanır.
+
+## 14. Status Endpoint'i Hata Kontrol Sırası
+
+Status endpoint'inde hata kontrollerinin sırası önemlidir.
+
+Mevcut uygulamadaki Controller ve Service akışına göre, Customer için erken yetki kontrolü Controller'dan kaldırıldıktan sonra beklenen sıra şöyledir:
+
+1. 401 Unauthorized: Kullanıcının kimliği doğrulanamazsa.
+2. 400 Bad Request: İstek gövdesindeki veriler geçersizse.
+3. 404 Not Found: Destek talebi bulunamazsa.
+4. 403 Forbidden: Kullanıcının talep üzerinde işlem yapma yetkisi yoksa.
+5. 409 Conflict: Talep mevcut durumundan istenen duruma geçirilemiyorsa.
+
+Authentication ve Authorization kontrolleri Controller Action metodundan önce gerçekleştirilir.
+
+Ayrıca ApiController özelliği sayesinde model doğrulaması başarısız olduğunda Action metodu çalıştırılmadan otomatik olarak 400 Bad Request yanıtı döndürülür.
+
+Talep bulunduktan sonra sahiplik ve rol kontrolleri yapılır. Son olarak durum geçişi doğrulanır.
+
+## 15. Test Sonuçları
+
+| Test | Beklenen sonuç | Gerçek sonuç |
+|---|---|---|
+| Token olmadan GET /api/tickets | 401 | Test edilecek |
+| Customer kendi taleplerini listeler | 200 | Test edilecek |
+| Agent tüm talepleri listeler | 200 | Test edilecek |
+| Admin tüm talepleri listeler | 200 | Test edilecek |
+| Customer başkasının talebini görüntüler | 404 | Test edilecek |
+| Customer başkasının talebini günceller | 403 | Test edilecek |
+| Customer InProgress yapmaya çalışır | 403 | Test edilecek |
+| Customer kendi talebini Closed yapar | 200 | Test edilecek |
+| Aynı talebi tekrar Closed yapar | 409 | Test edilecek |
+| Agent talebi Agent'a atar | 200 | Test edilecek |
+| Admin Customer'a atamaya çalışır | 400 | Test edilecek |
+| Olmayan talebe atama yapılır | 404 | Test edilecek |
+| Agent talep silmeye çalışır | 403 | Test edilecek |
+| Admin talep siler | 204 | Test edilecek |
+
+## 16. Genel Değerlendirme
+
+Ödev 7 kapsamında projeye rol bazlı yetkilendirme, Policy kullanımı ve kullanıcı sahipliği kontrolleri eklenmiştir.
+
+Böylece kullanıcıların yalnızca yetkili oldukları işlemleri gerçekleştirmesi sağlanmıştır. Customer, Agent ve Admin rollerinin sorumlulukları birbirinden ayrılmıştır.
+
+Ayrıca Repository ve Service katmanlarında yapılan düzenlemelerle veri erişimi ve iş kuralları daha güvenli ve sürdürülebilir hale getirilmiştir.

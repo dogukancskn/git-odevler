@@ -5,9 +5,11 @@ namespace HelpDeskApi.Repositories;
 
 public interface ITicketRepository
 {
-    Task<List<Ticket>> GetAllAsync();
+    Task<List<Ticket>> GetAllAsync(string userId,bool isStaff);
 
     Task<Ticket?> GetByIdAsync(int id);
+
+    Task<Ticket?> GetByIdForUserAsync(int id,string userId,bool isStaff);
 
     Task AddAsync(Ticket ticket);
 

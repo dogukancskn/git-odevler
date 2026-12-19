@@ -40,24 +40,43 @@ public class EFCoreTicketRepository(HelpDeskDbContext context) : ITicketReposito
 
     public async Task<bool> ExistsOpenWithTitleAsync(string userId, string title)
     {
-        return await context.Tickets.AnyAsync(t=>
+        return await context.Tickets.AnyAsync(t =>
             t.CreatedById == userId &&
             t.Status != "Closed" &&
             t.Title == title
         );
     }
 
-    public async Task<List<Ticket>> GetAllAsync()
+    public async Task<List<Ticket>> GetAllAsync(string userId, bool isStaff)
     {
-        return await context.Tickets
-            .AsNoTracking()
-            .ToListAsync();
+
+        var query = context.Tickets.AsNoTracking();
+
+        if (!isStaff)
+        {
+            query = query.Where(t => t.CreatedById == userId);
+        }
+
+        return await query.ToListAsync();
+
     }
 
     public async Task<Ticket?> GetByIdAsync(int id)
     {
         return await context.Tickets
             .FirstOrDefaultAsync(t => t.Id == id);
+    }
+
+    public async Task<Ticket?> GetByIdForUserAsync(int id, string userId, bool isStaff)
+    {
+        var query = context.Tickets.AsNoTracking();
+
+        if (!isStaff)
+        {
+            query = query.Where(t => t.CreatedById == userId);
+        }
+
+        return await query.FirstOrDefaultAsync(t => t.Id == id);
     }
 
     public async Task UpdateAsync(int id, Ticket ticket)
