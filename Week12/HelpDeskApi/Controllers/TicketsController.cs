@@ -156,6 +156,7 @@ namespace HelpDeskApi.Controllers
             }
         }
 
+
         [HttpPut("{id:int}/assing")]
         [Authorize(Policy = "CanManageTickets")]
         public async Task<ActionResult<TicketResponse>> Assing(int id,

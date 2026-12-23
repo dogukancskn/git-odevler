@@ -1,0 +1,715 @@
+@baseUrl = http://localhost:5250
+
+@customer1Token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI4MmIxZWE0ZC03ZTdiLTQyM2QtOTg3Zi01NjZjNTIwMjg1MzgiLCJlbWFpbCI6ImN1c3RvbWVyMUBoZWxwZGVzay50ZXN0IiwiaHR0cDovL3NjaGVtYXMubWljcm9zb2Z0LmNvbS93cy8yMDA4LzA2L2lkZW50aXR5L2NsYWltcy9yb2xlIjoiQ3VzdG9tZXIiLCJleHAiOjE3OTgwNDg3NzgsImlzcyI6IkhlbHBEZXNrQXBpIiwiYXVkIjoiSGVscERlc2tBcGlDbGllbnQifQ.l23sf5nJ7n0Qvx54kmGKGyu5jAMWV2LJpFUl4rRjXMQ
+
+@customer2Token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJiOGRjMzMwMi1lYjBhLTRjNTAtOTJjNy1lMjU0N2VkNzY1ZWUiLCJlbWFpbCI6ImN1c3RvbWVyMkBoZWxwZGVzay50ZXN0IiwiaHR0cDovL3NjaGVtYXMubWljcm9zb2Z0LmNvbS93cy8yMDA4LzA2L2lkZW50aXR5L2NsYWltcy9yb2xlIjoiQ3VzdG9tZXIiLCJleHAiOjE3OTgwNDgyMDgsImlzcyI6IkhlbHBEZXNrQXBpIiwiYXVkIjoiSGVscERlc2tBcGlDbGllbnQifQ.6AmNwB7VxCcn9c047To2MoLszmrHr_3O4WroqXLh3io
+
+@agentToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI0ZWQ3YjViNi0yOTM5LTQwNDAtOGUyNC00ZjJkYmI4ZWFiMDciLCJlbWFpbCI6ImFnZW50QGhlbHBkZXNrLmxvY2FsIiwiaHR0cDovL3NjaGVtYXMubWljcm9zb2Z0LmNvbS93cy8yMDA4LzA2L2lkZW50aXR5L2NsYWltcy9yb2xlIjoiQWdlbnQiLCJleHAiOjE3OTgwNDkxMDksImlzcyI6IkhlbHBEZXNrQXBpIiwiYXVkIjoiSGVscERlc2tBcGlDbGllbnQifQ.ZH_cUdfXT4sPs_ZPSzY9_Ox-m7H3hbvpPLKccT2F8so
+
+@adminToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJmYzBiMzQzZS03OGM4LTQ0MjEtOTRiNy05Y2Q1MjE0NDNmMDUiLCJlbWFpbCI6ImFkbWluQGhlbHBkZXNrLmxvY2FsIiwiaHR0cDovL3NjaGVtYXMubWljcm9zb2Z0LmNvbS93cy8yMDA4LzA2L2lkZW50aXR5L2NsYWltcy9yb2xlIjoiQWRtaW4iLCJleHAiOjE3OTgwNDgyMjYsImlzcyI6IkhlbHBEZXNrQXBpIiwiYXVkIjoiSGVscERlc2tBcGlDbGllbnQifQ.4jwlK6R-XVkE66iLHGxJHeelLzXGAX5-r9S-38rNvGg
+
+
+### #1
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "email": "customer-test1@helpdesk.test",
+  "password": "Test123!",
+  "fullName": "Test Customer"
+}
+
+###
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "email": "customer-test1@helpdesk.test",
+  "password": "Test123!",
+  "fullName": "Test Customer"
+}
+
+### #3 - Kısa parola (400)
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "email": "shortpass@helpdesk.test",
+  "password": "abc",
+  "fullName": "Short Password"
+}
+
+### #4 - Geçersiz e-posta (400)
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "email": "yanlis",
+  "password": "Test123!",
+  "fullName": "Invalid Email"
+}
+
+### #5 - Body içinde Admin rolü gönderme
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "email": "role-test@helpdesk.test",
+  "password": "Test123!",
+  "fullName": "Role Test",
+  "role": "Admin"
+}
+
+### #6 - Doğru bilgilerle login
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "customer-test1@helpdesk.test",
+  "password": "Test123!"
+}
+
+### #7 - Yanlış parola
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "customer-test1@helpdesk.test",
+  "password": "WrongPassword!"
+}
+
+### #8 - Kayıtlı olmayan e-posta
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "unknown@helpdesk.test",
+  "password": "Test123!"
+}
+
+### #5 ek doğrulama - role-test kullanıcısıyla login
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "role-test@helpdesk.test",
+  "password": "Test123!"
+}
+
+### #5 ek doğrulama - Aşağıdaki istekte token'ı elle değiştir
+# Authorization: Bearer <role-test kullanıcısının accessToken değeri>
+DELETE {{baseUrl}}/api/tickets/1
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5YTEwNTQ0MC1kY2VjLTRkMTctYjc3Yi0wMjYyOGQxZWU5ODQiLCJlbWFpbCI6ImN1c3RvbWVyLXRlc3QxQGhlbHBkZXNrLnRlc3QiLCJodHRwOi8vc2NoZW1hcy5taWNyb3NvZnQuY29tL3dzLzIwMDgvMDYvaWRlbnRpdHkvY2xhaW1zL3JvbGUiOiJDdXN0b21lciIsImV4cCI6MTc5ODAyOTM3OCwiaXNzIjoiSGVscERlc2tBcGkiLCJhdWQiOiJIZWxwRGVza0FwaUNsaWVudCJ9.gECHmK4VqxtX5Mzk4G-Wp7N6aT0Q4WY8PnU1bcyGr1g
+
+
+### #9 - Token olmadan GET
+GET {{baseUrl}}/api/tickets
+
+### #10 - Sahte token
+GET {{baseUrl}}/api/tickets
+Authorization: Bearer abc.def.ghi
+
+### #11 - Token son karakteri değiştirilmiş
+# Önce #6'daki login yanıtından accessToken değerini al.
+# Son karakterini değiştir.
+GET {{baseUrl}}/api/tickets
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5YTEwNTQ0MC1kY2VjLTRkMTctYjc3Yi0wMjYyOGQxZWU5ODQiLCJlbWFpbCI6ImN1c3RvbWVyLXRlc3QxQGhlbHBkZXNrLnRlc3QiLCJodHRwOi8vc2NoZW1hcy5taWNyb3NvZnQuY29tL3dzLzIwMDgvMDYvaWRlbnRpdHkvY2xhaW1zL3JvbGUiOiJDdXN0b21lciIsImV4cCI6MTc5ODAyOTM3OCwiaXNzIjoiSGVscERlc2tBcGkiLCJhdWQiOiJIZWxwRGVza0FwaUNsaWVudCJ9.gECHmK4VqxtX5Mzk4G-Wp7N6aT0Q4WY8PnU1bcyGr1p
+
+### #12 - Payload değiştirilmiş, imza geçersiz
+# JWT payload içindeki role değerini Admin yap.
+# İmzayı değiştirmeden isteği gönder.
+GET {{baseUrl}}/api/tickets
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5YTEwNTQ0MC1kY2VjLTRkMTctYjc3Yi0wMjYyOGQxZWU5ODQiLCJlbWFpbCI6ImN1c3RvbWVyLXRlc3QxQGhlbHBkZXNrLnRlc3QiLCJodHRwOi8vc2NoZW1hcy5taWNyb3NvZnQuY29tL3dzLzIwMDgvMDYvaWRlbnRpdHkvY2xhaW1zL3JvbGUiOiJBZG1pbiIsImV4cCI6MTc5ODAyOTM3OCwiaXNzIjoiSGVscERlc2tBcGkiLCJhdWQiOiJIZWxwRGVza0FwaUNsaWVudCJ9.b_BcGyNnGAtJY7PRCJYs2LvLLEFrLojOLGHUiXaXJXc
+
+### #13 - Bearer olmadan token
+GET {{baseUrl}}/api/tickets
+Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5YTEwNTQ0MC1kY2VjLTRkMTctYjc3Yi0wMjYyOGQxZWU5ODQiLCJlbWFpbCI6ImN1c3RvbWVyLXRlc3QxQGhlbHBkZXNrLnRlc3QiLCJodHRwOi8vc2NoZW1hcy5taWNyb3NvZnQuY29tL3dzLzIwMDgvMDYvaWRlbnRpdHkvY2xhaW1zL3JvbGUiOiJDdXN0b21lciIsImV4cCI6MTc5ODAyOTM3OCwiaXNzIjoiSGVscERlc2tBcGkiLCJhdWQiOiJIZWxwRGVza0FwaUNsaWVudCJ9.gECHmK4VqxtX5Mzk4G-Wp7N6aT0Q4WY8PnU1bcyGr1g
+
+
+
+### Customer 1 oluştur
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "email": "customer1@helpdesk.test",
+  "password": "Test123!",
+  "fullName": "Customer One"
+}
+
+### Customer 2 oluştur
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "email": "customer2@helpdesk.test",
+  "password": "Test123!",
+  "fullName": "Customer Two"
+}
+
+### Customer 1 login
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "customer1@helpdesk.test",
+  "password": "Test123!"
+}
+
+### Customer 2 login
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "customer2@helpdesk.test",
+  "password": "Test123!"
+}
+
+### Agent login
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "agent@helpdesk.local",
+  "password": "Agent123!"
+}
+
+### Admin login
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@helpdesk.local",
+  "password": "Admin123!"
+}
+
+
+### Talep 1 - VPN bağlantısı
+POST {{baseUrl}}/api/tickets
+Authorization: Bearer {{customer1Token}}
+Content-Type: application/json
+
+{
+  "title": "VPN bağlantısı kurulamıyor",
+  "description": "VPN bağlantısı kurulamıyor, uzaktan erişim sağlayamıyorum.",
+  "category": "Network"
+}
+
+### Talep 2 - Sunucu çöktü
+POST {{baseUrl}}/api/tickets
+Authorization: Bearer {{customer1Token}}
+Content-Type: application/json
+
+{
+  "title": "Sunucu çöktü, acil destek",
+  "description": "Üretim sunucusu çöktü ve sistemlere erişilemiyor.",
+  "category": "Software"
+}
+
+### Talep 3 - Yazıcı
+POST {{baseUrl}}/api/tickets
+Authorization: Bearer {{customer2Token}}
+Content-Type: application/json
+
+{
+  "title": "Yazıcı kağıt sıkıştırıyor",
+  "description": "Yazıcı sürekli kağıt sıkıştırıyor.",
+  "category": "Hardware",
+  "priority": "low"
+}
+
+### Talep 4 - Hesap kilitlendi
+POST {{baseUrl}}/api/tickets
+Authorization: Bearer {{customer2Token}}
+Content-Type: application/json
+
+{
+  "title": "Hesabım kilitlendi",
+  "description": "Hesabıma giriş yapamıyorum.",
+  "category": "Account"
+}
+
+### Talep 2 - InProgress
+PUT {{baseUrl}}/api/tickets/2/status
+Authorization: Bearer {{agentToken}}
+Content-Type: application/json
+
+{
+  "status": "InProgress"
+}
+
+### Talep 2 - Agent'a ata
+PUT {{baseUrl}}/api/tickets/2/assing
+Authorization: Bearer {{agentToken}}
+Content-Type: application/json
+
+{
+  "assignedToId": "5c98e963-e043-4355-acfa-52e475a314cb"
+}
+
+### Talep 4 - InProgress
+PUT {{baseUrl}}/api/tickets/4/status
+Authorization: Bearer {{agentToken}}
+Content-Type: application/json
+
+{
+  "status": "InProgress"
+}
+
+### Talep 4 - Closed
+PUT {{baseUrl}}/api/tickets/4/status
+Authorization: Bearer {{agentToken}}
+Content-Type: application/json
+
+{
+  "status": "Closed"
+}
+
+
+### #15 - Customer 1 kendi taleplerini görür
+GET {{baseUrl}}/api/tickets
+Authorization: Bearer {{customer1Token}}
+
+### #16 - Customer 2 kendi taleplerini görür
+GET {{baseUrl}}/api/tickets
+Authorization: Bearer {{customer2Token}}
+
+### #17 - Agent bütün talepleri görür
+GET {{baseUrl}}/api/tickets
+Authorization: Bearer {{agentToken}}
+
+### #18 - Customer 1 başkasının talebini görüntülemeye çalışır
+GET {{baseUrl}}/api/tickets/3
+Authorization: Bearer {{customer1Token}}
+
+### #19 - Agent başkasının talebini görüntüler
+GET {{baseUrl}}/api/tickets/3
+Authorization: Bearer {{agentToken}}
+
+### #20 - Customer assign yetkisi yok
+PUT {{baseUrl}}/api/tickets/1/assing
+Authorization: Bearer {{customer1Token}}
+Content-Type: application/json
+
+{
+  "assignedToId": "5c98e963-e043-4355-acfa-52e475a314cb"
+}
+
+### #21 - Agent assign
+PUT {{baseUrl}}/api/tickets/1/assing
+Authorization: Bearer {{agentToken}}
+Content-Type: application/json
+
+{
+  "assignedToId": "5c98e963-e043-4355-acfa-52e475a314cb"
+}
+
+### #22 - Customer rolündeki kullanıcıya atama
+PUT {{baseUrl}}/api/tickets/1/assing
+Authorization: Bearer {{agentToken}}
+Content-Type: application/json
+
+{
+  "assignedToId": "1d8aafc8-dc73-428f-835d-25106d4f0aa9"
+}
+
+### #23 - Olmayan talep ve geçersiz kullanıcı
+PUT {{baseUrl}}/api/tickets/999/assing
+Authorization: Bearer {{agentToken}}
+Content-Type: application/json
+
+{
+  "assignedToId": "gecersiz-id"
+}
+
+### #24 - Agent delete
+DELETE {{baseUrl}}/api/tickets/3
+Authorization: Bearer {{agentToken}}
+
+### #25 - Admin delete
+DELETE {{baseUrl}}/api/tickets/3
+Authorization: Bearer {{adminToken}}
+
+### #26 - Aynı talebi tekrar sil
+DELETE {{baseUrl}}/api/tickets/3
+Authorization: Bearer {{adminToken}}
+
+### #27 - Token olmadan delete
+DELETE {{baseUrl}}/api/tickets/1
+
+### #28 - Eski token ile DELETE
+DELETE {{baseUrl}}/api/tickets/4
+Authorization: Bearer {{customer1Token}}
+
+### Customer 1 yeniden login
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "customer1@helpdesk.test",
+  "password": "Test123!"
+}
+
+### #29 - Yeni token ile DELETE
+DELETE {{baseUrl}}/api/tickets/4
+Authorization: Bearer {{customer1Token}}
+
+
+### #30 - Customer 2 yüksek öncelikli talep
+POST {{baseUrl}}/api/tickets
+Authorization: Bearer {{customer2Token}}
+Content-Type: application/json
+
+{
+  "title": "Mail erişilemiyor, veri kaybı var",
+  "description": "Mail sistemine erişilemiyor ve önemli veriler kayboldu.",
+  "category": "Software"
+}
+
+### #31 - Body ile createdById ve status değiştirme denemesi
+POST {{baseUrl}}/api/tickets
+Authorization: Bearer {{customer2Token}}
+Content-Type: application/json
+
+{
+  "title": "Yeni hesap erişim sorunu",
+  "description": "Hesabıma erişemiyorum.",
+  "category": "Account",
+  "createdById": "baskasi",
+  "status": "Closed"
+}
+
+### #32 - Çok kısa başlık
+POST {{baseUrl}}/api/tickets
+Authorization: Bearer {{customer1Token}}
+Content-Type: application/json
+
+{
+  "title": "abc",
+  "description": "Test açıklaması",
+  "category": "Network"
+}
+
+### #33 - Geçersiz kategori
+POST {{baseUrl}}/api/tickets
+Authorization: Bearer {{customer1Token}}
+Content-Type: application/json
+
+{
+  "title": "Geçersiz kategori testi",
+  "description": "Test açıklaması",
+  "category": "Banana"
+}
+
+### #34 - Geçersiz priority
+POST {{baseUrl}}/api/tickets
+Authorization: Bearer {{customer1Token}}
+Content-Type: application/json
+
+{
+  "title": "Geçersiz priority testi",
+  "description": "Test açıklaması",
+  "category": "Network",
+  "priority": "urgent"
+}
+
+### #35 - Büyük/küçük harf ve boşluk normalize testi
+POST {{baseUrl}}/api/tickets
+Authorization: Bearer {{customer1Token}}
+Content-Type: application/json
+
+{
+  "title": "Benzersiz öncelik testi",
+  "description": "Test açıklaması",
+  "category": "Network",
+  "priority": "  HIGH "
+}
+
+### #36 - Boş JSON gövdesi
+POST {{baseUrl}}/api/tickets
+Authorization: Bearer {{customer1Token}}
+Content-Type: application/json
+
+{}
+
+### #37 - Yanlış Content-Type
+POST {{baseUrl}}/api/tickets
+Authorization: Bearer {{customer1Token}}
+Content-Type: text/plain
+
+test
+
+### #38 - Token olmadan POST
+POST {{baseUrl}}/api/tickets
+Content-Type: application/json
+
+{
+  "title": "Tokensız talep",
+  "description": "Test açıklaması",
+  "category": "Network"
+}
+
+
+### #39 - Aynı başlıkla tekrar talep
+POST {{baseUrl}}/api/tickets
+Authorization: Bearer {{customer1Token}}
+Content-Type: application/json
+
+{
+  "title": "VPN bağlantısı kurulamıyor",
+  "description": "Tekrar talep oluşturma testi.",
+  "category": "Network"
+}
+
+### #40 - Büyük/küçük harf ve Türkçe I testi
+POST {{baseUrl}}/api/tickets
+Authorization: Bearer {{customer1Token}}
+Content-Type: application/json
+
+{
+  "title": "vpn BAĞLANTISI kurulamıyor",
+  "description": "Türkçe karakter karşılaştırma testi.",
+  "category": "Network"
+}
+
+### #41 - Kapalı talebin başlığıyla yeni talep
+POST {{baseUrl}}/api/tickets
+Authorization: Bearer {{customer2Token}}
+Content-Type: application/json
+
+{
+  "title": "Hesabım kilitlendi",
+  "description": "Kapalı talep sonrası tekrar oluşturma testi.",
+  "category": "Account"
+}
+
+### #42 - Customer 1 üçüncü açık talep
+POST {{baseUrl}}/api/tickets
+Authorization: Bearer {{customer1Token}}
+Content-Type: application/json
+
+{
+  "title": "Yeni ağ bağlantısı sorunu",
+  "description": "Üçüncü açık talep testi.",
+  "category": "Network"
+}
+
+### #42 - Customer 1 dördüncü açık talep
+POST {{baseUrl}}/api/tickets
+Authorization: Bearer {{customer1Token}}
+Content-Type: application/json
+
+{
+  "title": "Yeni yazılım sorunu",
+  "description": "Dördüncü açık talep testi.",
+  "category": "Software"
+}
+
+
+### #39 - Aynı başlıkla tekrar talep
+POST {{baseUrl}}/api/tickets
+Authorization: Bearer {{customer1Token}}
+Content-Type: application/json
+
+{
+  "title": "VPN bağlantısı kurulamıyor",
+  "description": "Tekrar talep oluşturma testi.",
+  "category": "Network"
+}
+
+### #40 - Büyük/küçük harf ve Türkçe I testi
+POST {{baseUrl}}/api/tickets
+Authorization: Bearer {{customer1Token}}
+Content-Type: application/json
+
+{
+  "title": "vpn BAĞLANTISI kurulamıyor",
+  "description": "Türkçe karakter karşılaştırma testi.",
+  "category": "Network"
+}
+
+### #41 - Kapalı talebin başlığıyla yeni talep
+POST {{baseUrl}}/api/tickets
+Authorization: Bearer {{customer2Token}}
+Content-Type: application/json
+
+{
+  "title": "Hesabım kilitlendi",
+  "description": "Kapalı talep sonrası tekrar oluşturma testi.",
+  "category": "Account"
+}
+
+### #42 - Customer 1 üçüncü açık talep
+POST {{baseUrl}}/api/tickets
+Authorization: Bearer {{customer1Token}}
+Content-Type: application/json
+
+{
+  "title": "Yeni ağ bağlantısı sorunu",
+  "description": "Üçüncü açık talep testi.",
+  "category": "Network"
+}
+
+### #42 - Customer 1 dördüncü açık talep
+POST {{baseUrl}}/api/tickets
+Authorization: Bearer {{customer1Token}}
+Content-Type: application/json
+
+{
+  "title": "Yeni yazılım sorunu",
+  "description": "Dördüncü açık talep testi.",
+  "category": "Software"
+}
+
+### #43 - Talep 1'i kapat
+PUT {{baseUrl}}/api/tickets/1/status
+Authorization: Bearer {{customer1Token}}
+Content-Type: application/json
+
+{
+  "status": "Closed"
+}
+
+### #43 - Yeni talep oluştur
+POST {{baseUrl}}/api/tickets
+Authorization: Bearer {{customer1Token}}
+Content-Type: application/json
+
+{
+  "title": "Yeni VPN erişim problemi",
+  "description": "Kapalı talep sonrası yeni kayıt.",
+  "category": "Network"
+}
+
+
+### #44 - Open -> InProgress
+PUT {{baseUrl}}/api/tickets/1/status
+Authorization: Bearer {{agentToken}}
+Content-Type: application/json
+
+{
+  "status": "InProgress"
+}
+
+### #45 - InProgress -> Open (geçersiz)
+PUT {{baseUrl}}/api/tickets/1/status
+Authorization: Bearer {{agentToken}}
+Content-Type: application/json
+
+{
+  "status": "Open"
+}
+
+### #46 - Open -> Closed (Agent için geçersiz)
+PUT {{baseUrl}}/api/tickets/3/status
+Authorization: Bearer {{agentToken}}
+Content-Type: application/json
+
+{
+  "status": "Closed"
+}
+
+### #47 - Aynı duruma geçiş
+PUT {{baseUrl}}/api/tickets/1/status
+Authorization: Bearer {{agentToken}}
+Content-Type: application/json
+
+{
+  "status": "InProgress"
+}
+
+### #48 - Geçersiz durum
+PUT {{baseUrl}}/api/tickets/1/status
+Authorization: Bearer {{agentToken}}
+Content-Type: application/json
+
+{
+  "status": "Banana"
+}
+
+
+### #49 - Customer kendi InProgress talebini Closed yapar
+PUT {{baseUrl}}/api/tickets/1/status
+Authorization: Bearer {{customer1Token}}
+Content-Type: application/json
+
+{
+  "status": "Closed"
+}
+
+### #50 - Customer kendi talebini InProgress yapamaz
+PUT {{baseUrl}}/api/tickets/2/status
+Authorization: Bearer {{customer1Token}}
+Content-Type: application/json
+
+{
+  "status": "InProgress"
+}
+
+### #51 - Customer başka kullanıcının talebini Closed yapamaz
+PUT {{baseUrl}}/api/tickets/3/status
+Authorization: Bearer {{customer1Token}}
+Content-Type: application/json
+
+{
+  "status": "Closed"
+}
+
+### #52 - Olmayan talebe geçersiz durum gönderme
+PUT {{baseUrl}}/api/tickets/999/status
+Authorization: Bearer {{customer1Token}}
+Content-Type: application/json
+
+{
+  "status": "Banana"
+}
+
+### #53 - Agent tüm talepleri listeler ve kayıt sayısı kontrol edilir
+GET {{baseUrl}}/api/tickets
+Authorization: Bearer {{agentToken}}
+
+
+### #54 - Fake Priority Suggester ile talep oluştur
+POST {{baseUrl}}/api/tickets
+Authorization: Bearer {{customer1Token}}
+Content-Type: application/json
+
+{
+  "title": "Fake priority test",
+  "description": "Öncelik önerisi testi.",
+  "category": "Software"
+}
+
+
+### #55 - Failing Suggester hata durumunda normal öncelik
+POST {{baseUrl}}/api/tickets
+Authorization: Bearer {{customer1Token}}
+Content-Type: application/json
+
+{
+  "title": "Failing priority test",
+  "description": "Öncelik önerisi servisi hata testi.",
+  "category": "Software"
+}
+
+
+### #56 - Kullanıcının gönderdiği low önceliği korunur
+POST {{baseUrl}}/api/tickets
+Authorization: Bearer {{customer1Token}}
+Content-Type: application/json
+
+{
+  "title": "Manual priority test",
+  "description": "Kullanıcı tarafından belirlenen öncelik.",
+  "category": "Software",
+  "priority": "low"
+}
+
+
+### #59 - Sayısal olmayan Ticket ID
+GET {{baseUrl}}/api/tickets/abc
+Authorization: Bearer {{agentToken}}
+
+### #60 - Negatif Ticket ID
+GET {{baseUrl}}/api/tickets/-1
+Authorization: Bearer {{agentToken}}
