@@ -636,3 +636,118 @@ Talep bulunduktan sonra sahiplik ve rol kontrolleri yapılır. Son olarak durum 
 Böylece kullanıcıların yalnızca yetkili oldukları işlemleri gerçekleştirmesi sağlanmıştır. Customer, Agent ve Admin rollerinin sorumlulukları birbirinden ayrılmıştır.
 
 Ayrıca Repository ve Service katmanlarında yapılan düzenlemelerle veri erişimi ve iş kuralları daha güvenli ve sürdürülebilir hale getirilmiştir.
+
+# ÖDEV 9 – KnowledgeBaseMvc
+## Test Sonuçları ve Teorik Sorular
+
+---
+
+## 1. Test Sonuçları
+
+| No | İstek | Sonuç |
+|---|---|---|
+| 1 | `GET /` | Başarılı – Makale listesi açıldı. |
+| 2 | `GET /articles` | Başarılı – Makale listesi açıldı. |
+| 3 | `GET /articles/details/1` | Başarılı – Makale detay sayfası açıldı. |
+| 4 | `GET /articles/details/999` | Başarılı – 404 Not Found döndü. |
+| 5 | `GET /articles/details/abc` | Başarılı – Model Binding başarısız oldu, ID varsayılan olarak 0 kaldı ve 404 döndü. |
+| 6 | `GET /articles/details` | Başarılı – ID verilmediği için varsayılan değer 0 oldu ve 404 döndü. |
+| 7 | `GET /articles?categoryId=2` | Başarılı – Yalnızca 2 numaralı kategoriye ait makaleler listelendi. |
+| 8 | `GET /articles?categoryId=abc` | Başarılı – Model Binding başarısız oldu, categoryId null kaldı ve bütün makaleler listelendi. |
+| 9 | `GET /categories/details/1` | Başarılı – Network kategorisi ve makaleleri listelendi. |
+| 10 | `GET /Articles/Details/1` | Başarılı – Makale detay sayfası açıldı. |
+| 11 | `GET /foo/bar` | Başarılı – 404 Not Found döndü. |
+| 12 | `POST /articles/details/1` | HTTP metodu kısıtlaması olmadığı için Details Action metoduna ulaşabilir. Sonuç, makalenin bulunup bulunmamasına göre değişir. |
+
+---
+
+## 2. Teorik Sorular ve Cevaplar
+
+### Soru 1: `/articles/details/abc` isteği neden 400 Bad Request dönmedi?
+
+Details metodunda `id` parametresi `int` türündedir. URL üzerinden gönderilen `abc` değeri integer türüne dönüştürülemediği için Model Binding işlemi başarısız olur.
+
+Ancak klasik MVC Controller içerisinde Model Binding hatası oluşması otomatik olarak 400 Bad Request dönülmesini sağlamaz.
+
+Non-nullable `int` parametresi varsayılan değer olan `0` değerini alır. Action metodu çalışmaya devam eder. ID değeri 0 olan makale bulunamadığı için `NotFound()` çağrılır ve 404 Not Found döner.
+
+### Soru 2: `/articles?categoryId=abc` isteğinde neden bütün makaleler listelendi?
+
+`categoryId` parametresi `int?` türündedir. Gönderilen `abc` değeri integer türüne dönüştürülemediği için Model Binding başarısız olur ve parametre `null` kalır.
+
+Controller içerisindeki `categoryId.HasValue` kontrolü false döndürür. Bu nedenle `GetArticles()` metodu çalışır ve bütün makaleler listelenir.
+
+### Soru 3: Web API Controller içerisinde `[ApiController]` kullanılsaydı ne olurdu? MVC ile aynı davranış mı gerçekleşirdi?
+
+`[ApiController]` attribute'u kullanılan Web API Controller'larında geçersiz ModelState durumlarında otomatik olarak HTTP 400 Bad Request yanıtı döndürülür.
+
+Klasik MVC Controller'larında bu otomatik davranış varsayılan olarak bulunmaz. ModelState hatalarını kontrol etmek ve uygun yanıtı döndürmek geliştiricinin sorumluluğundadır.
+
+### Soru 4: Route tanımında `{id:int?}` kullanılsaydı ne değişirdi?
+
+Mevcut route tanımımız:
+
+`{controller=Articles}/{action=Index}/{id?}`
+
+Şu şekilde değiştirilseydi:
+
+`{controller=Articles}/{action=Index}/{id:int?}`
+
+`id` parametresinin integer olması şartı getirilmiş olurdu.
+
+- `/articles/details/1` adresi route ile eşleşirdi.
+- `/articles/details/abc` adresi route ile eşleşmezdi ve 404 Not Found dönerdi.
+- `/articles/details` adresi ise ID opsiyonel olduğu için route ile eşleşebilirdi.
+
+Route constraint, Model Binding işleminden önce URL'nin route ile eşleşip eşleşmediğini kontrol eder.
+
+### Soru 5: `<b>Dikkat</b> yeni VPN` başlığı View içerisinde nasıl görüntülendi? `@Html.Raw()` kullanılsaydı ne olurdu?
+
+Razor View içerisinde `@article.Title` kullanıldığında varsayılan olarak HTML Encoding uygulanır.
+
+Bu nedenle `<b>Dikkat</b> yeni VPN` ifadesi HTML etiketi olarak çalıştırılmaz, düz metin olarak görüntülenir.
+
+Eğer `@Html.Raw(article.Title)` kullanılsaydı HTML Encoding uygulanmazdı. Böylece `<b>` etiketi tarayıcı tarafından yorumlanır ve Dikkat kelimesi kalın görüntülenirdi.
+
+Ancak kullanıcı tarafından gönderilen güvenilmeyen içeriklerde `Html.Raw()` kullanılması XSS (Cross-Site Scripting) güvenlik açığına neden olabilir. Zararlı JavaScript kodları tarayıcıda çalıştırılabilir.
+
+### Soru 6: Singleton yerine Transient kullanılsaydı kullanıcı deneyimi değişir miydi? Veritabanı kullanılsaydı hangi yaşam döngüsü tercih edilirdi?
+
+Singleton kullanıldığında uygulama boyunca tek bir ArticleService nesnesi kullanılır.
+
+Transient kullanıldığında ise her Dependency Injection çözümlemesinde yeni bir servis nesnesi oluşturulur.
+
+Bu projede veriler servis içerisindeki sabit listelerde tutulduğu için Transient kullanılması durumunda her yeni servis örneğinde listeler yeniden oluşturulurdu. Mevcut sabit veriler açısından kullanıcı deneyiminde büyük bir fark görülmeyebilirdi.
+
+Veritabanı ve EF Core kullanıldığında genellikle Scoped yaşam döngüsü tercih edilir. Çünkü EF Core DbContext varsayılan olarak Scoped çalışır ve aynı HTTP isteği boyunca servis ile DbContext'in aynı scope içerisinde kullanılması uygundur.
+
+### Soru 7: Details metodunda neden `IActionResult` kullandık? Neden `ActionResult<Article>` tercih etmedik?
+
+Details metodu iki farklı sonuç döndürebilir:
+
+- Makale bulunamazsa `NotFound()` ile HTTP 404 yanıtı döndürür.
+- Makale bulunursa `View(article)` ile Razor View döndürür.
+
+`IActionResult`, farklı Action sonuçlarını döndürmeye olanak sağlar.
+
+`ActionResult<Article>` ise Article türünde bir veri veya Action sonucu döndürebilir. Ancak bu projede bir Web API yanıtı yerine MVC Razor View döndürdüğümüz için `IActionResult` kullanmak daha uygundur.
+
+---
+
+## 3. Genel Değerlendirme
+
+Bu ödev kapsamında aşağıdaki konular uygulamalı olarak gerçekleştirilmiştir:
+
+- ASP.NET Core MVC proje yapısı oluşturuldu.
+- Model ve ViewModel sınıfları oluşturuldu.
+- Interface ve Service katmanı geliştirildi.
+- Dependency Injection kullanıldı.
+- Singleton servis yaşam döngüsü uygulandı.
+- Controller ve Action metotları oluşturuldu.
+- Razor View ve Model Binding kullanıldı.
+- Kategoriye göre makale filtreleme gerçekleştirildi.
+- Routing ve HTTP istekleri test edildi.
+- HTML Encoding ve XSS güvenliği incelendi.
+- MVC ve Web API arasındaki ModelState davranış farklılıkları öğrenildi.
+
+**Sonuç:** KnowledgeBaseMvc projesinin geliştirme ve test aşamaları tamamlanmıştır.

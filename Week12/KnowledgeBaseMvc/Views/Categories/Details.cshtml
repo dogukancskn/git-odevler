@@ -1,0 +1,38 @@
+@model KnowledgeBaseMvc.Models.CategoryDetailsViewModel
+@{
+    ViewData["Title"] = "Kategori detayı";
+}
+
+<h1>@Model.CategoryName</h1>
+
+<hr>
+
+@if(Model.Articles.Count == 0)
+{
+    <p>Bu kategoride henüz makale bulunmuyor.</p>
+}
+else
+{
+    foreach(var article in Model.Articles)
+    {
+        <div class="card mb-3">
+            <div class="card-body">
+                  <h5 class="card-title">@article.Title</h5>
+
+                  <a 
+                   asp-controller="Articles"
+                    asp-action="Details"
+                    asp-route-id="@article.Id"
+                    class="btn btn-primary">
+                        Makaleyi Gör
+                    </a>
+            </div>
+        </div>
+    }
+}
+
+<a asp-controller="Categories"
+   asp-action="Index"
+   class="btn btn-secondary">
+    Kategorilere Dön
+</a>

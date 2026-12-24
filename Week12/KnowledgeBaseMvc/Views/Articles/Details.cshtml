@@ -1,0 +1,28 @@
+@model KnowledgeBaseMvc.Models.Article
+@{
+    ViewData["Title"] = "Makele Detayı";
+}
+
+<h1>@Model.Title</h1>
+
+<hr>
+
+<div>
+    <p><strong>Makale ID: </strong>@Model.Id</p>
+
+    <p><strong>Özet: </strong> @Model.Summary</p>
+
+    <p><strong>İçerik:</strong></p>
+
+    <p>@Model.Content</p>
+
+    <p>
+        <strong>Yayınlanma Tarihi:</strong>
+        @Model.PublishedOn
+    </p>
+</div>
+
+
+<a asp-controller="Articles" asp-action="Index" class="btn btn-secondary">
+    Makalelere Dön
+</a>

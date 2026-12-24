@@ -1,0 +1,27 @@
+@model List<KnowledgeBaseMvc.Models.Article>
+@{
+    ViewData["Title"] = "Makaleler";
+}
+<h1>Makaleler</h1>
+
+<p>Toplam makale sayısı: @Model.Count</p>
+<hr>
+
+@foreach (var article in Model)
+{
+    <div class="card mb-3">
+        <div class="card-body">
+            <h5 class="cart-title">@article.Title</h5>
+
+            <p class="card-text">@article.Summary</p>
+
+            <p class="text-muted">
+                Yayınlanma tarihi: @article.PublishedOn
+            </p>
+
+            <a asp-controller="Articles" asp-action="Details" asp-route-id="@article.Id" class="btn btn-primary">
+                Detayları Gör
+            </a>
+        </div>
+    </div>
+}
