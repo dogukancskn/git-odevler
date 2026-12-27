@@ -1,0 +1,15 @@
+<Solution>
+  <Folder Name="/Business/">
+    <Project Path="Business/EquipmentLendingApi.Business.csproj" />
+  </Folder>
+  <Folder Name="/Data/">
+    <Project Path="Data/EquipmentLendingApi.Data.csproj" />
+  </Folder>
+  <Folder Name="/Entities/">
+    <Project Path="Entities/EquipmentLendingApi.Entities.csproj" />
+  </Folder>
+  <Folder Name="/Shared/">
+    <Project Path="Shared/EquipmentLendingApi.Shared.csproj" />
+  </Folder>
+  <Project Path="EquipmentLendingApi.csproj" />
+</Solution>
